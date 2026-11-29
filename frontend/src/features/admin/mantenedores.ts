@@ -31,11 +31,8 @@ export const MANTENEDORES: MantenedorDef[] = [
     tipo: 'tipos-evento', titulo: 'Tipos de evento', singular: 'tipo de evento',
     campos: [
       { clave: 'nombre', label: 'Etiqueta', tipo: 'texto', requerido: true },
-      { clave: 'modo', label: 'Modo', tipo: 'select', requerido: true, opciones: [
-        { valor: 'CON_PAGO', etiqueta: 'Con pago e instructor (ej. Curso)' },
-        { valor: 'CON_INSCRIPCION', etiqueta: 'Sin pago, con inscripción (ej. Cata)' },
-        { valor: 'SIN_INSCRIPCION', etiqueta: 'Sin inscripción, informativo (ej. Música)' },
-      ] },
+      { clave: 'requiereInscripcion', label: 'Requiere inscripción', tipo: 'bool' },
+      { clave: 'requierePago', label: 'Requiere pago', tipo: 'bool' },
     ],
   },
   {
