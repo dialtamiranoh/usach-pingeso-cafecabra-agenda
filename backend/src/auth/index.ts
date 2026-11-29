@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createDb } from "../db";
 import { user, session, account, verification, rateLimit } from "../db/schema";
 import type { AppBindings } from "../config/bindings";
+import { sendPasswordResetEmail } from "../integrations/email/password-reset";
 
 // allowSignUp solo se activa para el alta controlada de administradores (endpoint bootstrap).
 // El registro público queda deshabilitado: nadie puede auto-crearse una cuenta.
@@ -20,6 +21,16 @@ export function createAuth(env: AppBindings, opts: { allowSignUp?: boolean } = {
       enabled: true,
       disableSignUp: !opts.allowSignUp,
       minPasswordLength: 8,
+      // Recuperación por correo. El token lo genera Better Auth (vence en 1 hora) y solo se
+      // envía si el correo pertenece a un usuario ya registrado; el registro público sigue
+      // deshabilitado, por lo que solo un admin existente puede recibir el enlace.
+      sendResetPassword: async ({ user, url }) => {
+        if (!env.RESEND_API_KEY) {
+          console.error("Falta RESEND_API_KEY: no se pudo enviar el correo de recuperación");
+          return;
+        }
+        await sendPasswordResetEmail(env.RESEND_API_KEY, user.email, url);
+      },
     },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     rateLimit: { enabled: true, storage: "database" },
