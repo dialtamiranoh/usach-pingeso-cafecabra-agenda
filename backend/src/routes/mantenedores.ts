@@ -70,12 +70,60 @@ mantenedorRoutes.patch('/admin/mantenedores/ubicaciones/:id', async c => {
   return c.json({ id: fila.id, nombre: fila.nombre, direccion: fila.direccion, referencia: fila.referencia, activo: fila.activo });
 });
 
+
+// Los tres modos de un tipo de evento se guardan como dos banderas; el panel los maneja
+// como un solo "modo" para que el administrador elija una opción clara.
+type ModoTipo = 'CON_PAGO' | 'CON_INSCRIPCION' | 'SIN_INSCRIPCION';
+function modoDesde(requierePago: boolean, requiereInscripcion: boolean): ModoTipo {
+  if (requierePago) return 'CON_PAGO';
+  return requiereInscripcion ? 'CON_INSCRIPCION' : 'SIN_INSCRIPCION';
+}
+function flagsDesdeModo(modo: string): { requierePago: boolean; requiereInscripcion: boolean } | null {
+  if (modo === 'CON_PAGO') return { requierePago: true, requiereInscripcion: true };
+  if (modo === 'CON_INSCRIPCION') return { requierePago: false, requiereInscripcion: true };
+  if (modo === 'SIN_INSCRIPCION') return { requierePago: false, requiereInscripcion: false };
+  return null;
+}
+
+mantenedorRoutes.post('/admin/mantenedores/tipos-evento', async c => {
+  const db = createDb(c.env.cafe_cabra_agenda_db);
+  const b = await c.req.json().catch(() => null) as Record<string, unknown> | null;
+  const nombre = texto(b?.nombre);
+  if (!nombre) return c.json({ error: 'La etiqueta es obligatoria.' }, 400);
+  const flags = flagsDesdeModo(texto(b?.modo));
+  if (!flags) return c.json({ error: 'El modo no es válido.' }, 400);
+  const [fila] = await db.insert(tipoEvento).values({ nombre, ...flags, ...audit(c) }).returning();
+  return c.json({ id: fila.id, nombre: fila.nombre, modo: modoDesde(fila.requierePago, fila.requiereInscripcion), activo: fila.activo });
+});
+
+mantenedorRoutes.patch('/admin/mantenedores/tipos-evento/:id', async c => {
+  const db = createDb(c.env.cafe_cabra_agenda_db);
+  const id = Number(c.req.param('id'));
+  const b = await c.req.json().catch(() => null) as Record<string, unknown> | null;
+  const cambios: Record<string, unknown> = { ...audit(c) };
+  if (b?.nombre !== undefined) {
+    const nombre = texto(b.nombre);
+    if (!nombre) return c.json({ error: 'La etiqueta es obligatoria.' }, 400);
+    cambios.nombre = nombre;
+  }
+  if (b?.modo !== undefined) {
+    const flags = flagsDesdeModo(texto(b.modo));
+    if (!flags) return c.json({ error: 'El modo no es válido.' }, 400);
+    cambios.requierePago = flags.requierePago;
+    cambios.requiereInscripcion = flags.requiereInscripcion;
+  }
+  if (typeof b?.activo === 'boolean') cambios.activo = b.activo;
+  const [fila] = await db.update(tipoEvento).set(cambios).where(eq(tipoEvento.id, id)).returning();
+  if (!fila) return c.json({ error: 'No encontrado.' }, 404);
+  return c.json({ id: fila.id, nombre: fila.nombre, modo: modoDesde(fila.requierePago, fila.requiereInscripcion), activo: fila.activo });
+});
+
 /* ───────── Tipos de evento (solo lectura, para el selector al crear eventos) ───────── */
 
 mantenedorRoutes.get('/admin/mantenedores/tipos-evento', async c => {
   const db = createDb(c.env.cafe_cabra_agenda_db);
   const filas = await db.select().from(tipoEvento).orderBy(tipoEvento.nombre);
-  return c.json(filas.map(t => ({ id: t.id, nombre: t.nombre, requierePago: t.requierePago, activo: t.activo })));
+  return c.json(filas.map(t => ({ id: t.id, nombre: t.nombre, modo: modoDesde(t.requierePago, t.requiereInscripcion), requierePago: t.requierePago, activo: t.activo })));
 });
 
 /* ───────── Instructores ───────── */

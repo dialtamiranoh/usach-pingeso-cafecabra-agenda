@@ -41,8 +41,7 @@ export function MantenedoresPage() {
 
   function abrirNuevo() {
     const inicial: Record<string, string | boolean> = {};
-    for (const campo of def.campos) inicial[campo.clave] = campo.tipo === 'bool' ? false : '';
-    setValores(inicial);
+    for (const campo of def.campos) inicial[campo.clave] = campo.tipo === 'bool' ? false : campo.tipo === 'select' ? (campo.opciones?.[0]?.valor ?? '') : '';setValores(inicial);
     setEditId(null);
     setErrorForm('');
     setFormAbierto(true);
@@ -121,6 +120,17 @@ export function MantenedoresPage() {
                   <input type="checkbox" checked={Boolean(valores[campo.clave])} onChange={e => setValores(v => ({ ...v, [campo.clave]: e.target.checked }))} />
                   {campo.label}
                 </label>
+              ) : campo.tipo === 'select' ? (
+                <>
+                  <label className="block text-sm font-medium text-[#111111]" htmlFor={`campo-${campo.clave}`}>
+                    {campo.label} {campo.requerido ? '*' : <span className="text-[#9a9a9a]">(opcional)</span>}
+                  </label>
+                  <select id={`campo-${campo.clave}`} value={String(valores[campo.clave] ?? '')}
+                    onChange={e => setValores(v => ({ ...v, [campo.clave]: e.target.value }))}
+                    className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm focus:border-[#111111] focus:outline-none">
+                    {campo.opciones?.map(o => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
+                  </select>
+                </>
               ) : (
                 <>
                   <label className="block text-sm font-medium text-[#111111]" htmlFor={`campo-${campo.clave}`}>
@@ -167,7 +177,9 @@ export function MantenedoresPage() {
                   <tr key={row.id} className={row.activo ? '' : 'opacity-60'}>
                     {def.campos.map(campo => (
                       <td key={campo.clave} className="px-3 py-2 align-top text-[#111111]">
-                        {campo.tipo === 'bool' ? (row[campo.clave] ? 'Sí' : 'No') : (String(row[campo.clave] ?? '') || '-')}
+                          {campo.tipo === 'bool' ? (row[campo.clave] ? 'Sí' : 'No')
+                          : campo.tipo === 'select' ? ((campo.opciones?.find(o => o.valor === row[campo.clave])?.etiqueta) ?? (String(row[campo.clave] ?? '') || '-'))
+                          : (String(row[campo.clave] ?? '') || '-')}
                       </td>
                     ))}
                     <td className="px-3 py-2 whitespace-nowrap">

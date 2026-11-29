@@ -135,6 +135,9 @@ export const tipoEvento = sqliteTable("tipo_evento", {
   requierePago: integer("requiere_pago", { mode: "boolean" })
     .notNull()
     .default(false),
+  requiereInscripcion: integer("requiere_inscripcion", { mode: "boolean" })
+    .notNull()
+    .default(true),
   activo: integer("activo", { mode: "boolean" }).notNull().default(true),
   actualizadoPor: text("actualizado_por").references(() => user.id),
   actualizadoEn: integer("actualizado_en", { mode: "timestamp" }),
@@ -205,6 +208,7 @@ export const eventos = sqliteTable("eventos", {
   // Cierre automático de inscripciones (fecha/hora de inicio del evento).
   // También se cierra al completarse el cupo.
   cierreInscripcionEn: integer("cierre_inscripcion_en", { mode: "timestamp" }),
+    enlaceExterno: text("enlace_externo"),
   actualizadoPor: text("actualizado_por").references(() => user.id),
   actualizadoEn: integer("actualizado_en", { mode: "timestamp" }),
   creadoEn: integer("creado_en", { mode: "timestamp" })
