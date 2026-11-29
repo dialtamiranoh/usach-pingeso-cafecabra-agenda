@@ -97,7 +97,7 @@ export interface OpcionAlimentaria {
 }
 
 // --- Tiempo real (WebSocket / Pub-Sub) ---
-export type RealtimeTipo = 'RESERVA_NUEVA' | 'CUPO_CAMBIO' | 'RESERVA_EXPIRADA';
+export type RealtimeTipo = 'RESERVA_NUEVA' | 'CUPO_CAMBIO' | 'RESERVA_EXPIRADA' | 'CATALOGO_CAMBIO';
 export interface RealtimeEvento {
   tipo: RealtimeTipo;
   eventId?: string;       // Evento afectado, cuando aplica.

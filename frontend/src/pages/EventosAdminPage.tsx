@@ -3,6 +3,7 @@ import { EstadoBadge } from '../components/EstadoBadge';
 import { ActionButton } from '../components/ActionButton';
 import { EventImages, type SelectedImage } from '../features/admin/EventImages';
 import { listarMantenedor, type Registro } from '../features/admin/mantenedores';
+import { useRealtime } from '../features/admin/useRealtime';
 import {
   type EventoResumen, type EventoDetalle, type EventoPayload,
   listarEventos, obtenerEvento, crearEvento, actualizarEvento, cerrarEvento,
@@ -193,6 +194,12 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
     ]).then(([t, u, i, o]) => { setTipos(t); setUbicaciones(u); setInstructores(i); setOpciones(o); })
       .catch(() => setError('No se pudieron cargar los mantenedores que alimentan el formulario.'));
   }, [cargar]);
+
+  // Actualización en vivo del listado: cualquier evento del sistema (nueva reserva, cambio de
+  // cupo, expiración, o creación/edición/cierre de eventos) lo refresca en segundo plano.
+  useRealtime(useCallback(() => {
+    listarEventos().then(setEventos).catch(() => { /* se reintenta en el próximo evento */ });
+  }, []));
 
   // El tipo de evento seleccionado define si el instructor es obligatorio (RF-01, RF-02 y RN-02),
   // regla que el backend aplica a partir del campo requierePago del tipo.

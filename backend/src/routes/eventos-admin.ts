@@ -4,6 +4,7 @@ import type { BatchItem } from 'drizzle-orm/batch';
 import type { AppBindings } from '../config/bindings';
 import { createDb } from '../db';
 import { createAuth } from '../auth';
+import { publicarEvento } from '../realtime/publish';
 import {
   eventos,
   tipoEvento,
@@ -433,6 +434,7 @@ eventoAdminRoutes.post('/admin/eventos', async c => {
   }
   const resultados = await db.batch(instrucciones as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   const [{ id }] = resultados[0] as { id: number }[];
+  await publicarEvento(c.env, { tipo: 'CATALOGO_CAMBIO', ts: Date.now() });
   return c.json(await cargarEvento(c, id), 201);
 });
 
@@ -527,6 +529,7 @@ eventoAdminRoutes.patch('/admin/eventos/:id', async c => {
     }
   }
   await db.batch(instrucciones as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
+  await publicarEvento(c.env, { tipo: 'CATALOGO_CAMBIO', ts: Date.now() });
   return c.json(await cargarEvento(c, id));
 });
 
@@ -546,5 +549,6 @@ eventoAdminRoutes.post('/admin/eventos/:id/cierre', async c => {
   // Solo cambia el estado del evento, por lo que las ediciones y las reservas existentes
   // se mantienen sin cambios y el evento deja de aparecer en el catálogo público.
   await db.update(eventos).set({ estado: 'CERRADO', ...auditoria(c) }).where(eq(eventos.id, id));
+  await publicarEvento(c.env, { tipo: 'CATALOGO_CAMBIO', ts: Date.now() });
   return c.json(await cargarEvento(c, id));
 });
