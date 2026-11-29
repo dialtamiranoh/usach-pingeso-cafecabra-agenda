@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ActionButton } from '../components/ActionButton';
 import { ImageLibrary } from '../features/admin/ImageLibrary';
+import { TableSkeleton } from '../components/Skeleton';
 
 import {
   MANTENEDORES, type TipoMantenedor, type Registro,
@@ -147,7 +148,7 @@ export function MantenedoresPage() {
       )}
 
       <div className="rounded-lg border border-[#e5e5e5] bg-white p-6">
-        {cargando && <p className="text-sm text-[#6b6b6b]">Cargando...</p>}
+        {cargando && <TableSkeleton rows={5} cols={3} />}
         {error && !cargando && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
         {!cargando && !error && (
           <div className="overflow-x-auto">

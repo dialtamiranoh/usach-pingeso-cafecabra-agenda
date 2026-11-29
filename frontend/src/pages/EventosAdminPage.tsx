@@ -9,6 +9,7 @@ import {
   listarEventos, obtenerEvento, crearEvento, actualizarEvento, cerrarEvento,
   formatearFecha, formatearPrecio,
 } from '../features/admin/eventos';
+import { TableSkeleton } from '../components/Skeleton';
 
 // Sección Eventos del panel de administración (épica E1). Muestra el listado de cursos y
 // catas, y permite crear (SCRUM-22 y SCRUM-23), editar (SCRUM-24) y cerrar de forma manual
@@ -496,7 +497,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
 
       {/* Listado */}
       <div className="rounded-lg border border-[#e5e5e5] bg-white p-6">
-        {cargando && <p className="text-sm text-[#6b6b6b]">Cargando...</p>}
+        {cargando && <TableSkeleton rows={5} cols={5} />}
         {error && !cargando && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
         {!cargando && !error && (
           <div className="overflow-x-auto">

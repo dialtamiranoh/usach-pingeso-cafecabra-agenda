@@ -5,6 +5,7 @@ import { formatMonto } from './useAdminPanel';
 import { formatSessionDate } from '../booking/booking-data';
 import { EstadoBadge } from '../../components/EstadoBadge';
 import { ActionButton } from '../../components/ActionButton';
+import { TableSkeleton } from '../../components/Skeleton';
 
 const LABELS: Record<ReservationStatus, string> = { RESERVADO: 'Pendiente de pago', CONFIRMADO: 'Confirmada', CANCELADO: 'Cancelada', EXPIRADO: 'Expirada', EN_ESPERA: 'En espera' };
 const NOTICES = { PENDIENTE: 'Pendiente de envío', ENVIANDO: 'En proceso de envío', ENVIADO: 'Aceptada por el servicio de correo', ERROR: 'Error de envío' };
@@ -75,7 +76,7 @@ export function AdminEnrollments({ refreshKey, onChanged }: { refreshKey: number
       <button className={BTN_PRIMARIO} type="submit"><FaMagnifyingGlass aria-hidden="true" /> Buscar</button>
     </form>
 
-    {loading && <p role="status" className="text-sm text-[#6b6b6b]">Cargando inscripciones...</p>}
+    {loading && <TableSkeleton rows={6} cols={6} />}
     {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
 
     {data && !error && <div className="space-y-4">

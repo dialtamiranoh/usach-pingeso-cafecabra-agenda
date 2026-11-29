@@ -3,6 +3,7 @@ import type { CatalogItem } from '../features/catalog/catalog-data';
 import { HeroVideo } from '../components/HeroVideo';
 import { CourseCard } from '../features/catalog/CourseCard';
 import { FaArrowRightLong } from 'react-icons/fa6';
+import { CourseCardSkeleton } from '../components/Skeleton';
 
 export function CatalogPage({ items: catalogItems, loading, error, retry }: { items: CatalogItem[]; loading: boolean; error: string; retry: () => void }) {
   const navigate = useNavigate();
@@ -17,7 +18,10 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
       <section className="catalog container" id="cursos" aria-labelledby="catalog-title">
         <div className="section-heading"><h2 id="catalog-title">Cursos y eventos</h2><span aria-hidden="true">01 /</span></div>
         <p className="section-description">Descubre nuestras experiencias y aprende nuevas técnicas junto a expertos del café.</p>
-        {loading && <p role="status">Cargando cursos…</p>}
+        {loading && <div className="course-grid" role="status" aria-label="Cargando cursos">{Array.from({ length: 4 }).map((_, i) => <CourseCardSkeleton key={i} />)}</div>}
+        {error && <div role="alert"><p>{error}</p><button className="button button-dark" onClick={retry}>Reintentar</button></div>}
+        {!loading && !error && !catalogItems.length && <p>No hay cursos ni catas disponibles por el momento.</p>}
+        {!loading && !error && <div className="course-grid">{catalogItems.map(item => <CourseCard key={item.id} item={item} onSelect={course => navigate(`/cursos/${course.id}`)} />)}</div>}
         {error && <div role="alert"><p>{error}</p><button className="button button-dark" onClick={retry}>Reintentar</button></div>}
         {!loading && !error && !catalogItems.length && <p>No hay cursos ni catas disponibles por el momento.</p>}
         <div className="course-grid">{catalogItems.map(item => <CourseCard key={item.id} item={item} onSelect={course => navigate(`/cursos/${course.id}`)} />)}</div>

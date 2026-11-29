@@ -3,6 +3,7 @@ import { AdminEnrollments } from '../features/admin/AdminEnrollments';
 import { useRealtime } from '../features/admin/useRealtime';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ConfiguracionPage } from './ConfiguracionPage';
+import { StatSkeleton } from '../components/Skeleton';
 
 interface Notificacion { id: number; texto: string; ts: number; }
 
@@ -210,7 +211,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
 
         <main className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
           {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : <>
-          {loading && <p className="text-sm text-[#6b6b6b]">Cargando panel...</p>}
+          {loading && <StatSkeleton />}
 
           {error && !loading && (
             <article className="rounded-lg border border-[#e5e5e5] bg-white p-6">
