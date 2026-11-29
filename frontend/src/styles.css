@@ -291,6 +291,10 @@ main h1:focus-visible { outline: none; }
 .footer-links a{display:inline-flex;align-items:center;gap:6px}
 .calendar-arrow{display:inline-flex;align-items:center;justify-content:center}
 
+
+
+.toast-aviso{position:fixed;right:16px;bottom:16px;z-index:1000;max-width:320px;background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:12px 16px;box-shadow:0 10px 24px rgba(0,0,0,.12);font-size:14px;font-weight:500;color:#111}
+
 /* Contenido adaptable sin ocultar los desbordamientos de la página. Las tablas
    y miniaturas mantienen su propio desplazamiento horizontal. */
 .course-card,.detail-copy,.hero-inner > *, .summary-box,.course-information { min-width:0; overflow-wrap:anywhere; }

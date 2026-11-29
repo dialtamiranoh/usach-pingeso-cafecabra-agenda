@@ -4,7 +4,7 @@
 // callouts, pie y asunto, con la misma paleta del sitio (#111111 y acento #e6bb08).
 
 export const REMITENTE = 'Café Cabra <no-reply@cafecabra.cl>';
-const LOGO = 'https://pub-6fc1f2fb2aec478bb0722992c847da9a.r2.dev/CAFE%20CABRA%20ESCUELA%20BLANCO.png';
+const LOGO = 'https://agenda.cafecabra.cl/images/cafe-cabra-escuela-blanco.png';
 const ACENTO = '#e6bb08'; // Amarillo de Café Cabra, igual que en el sitio.
 
 // Escapa texto para interpolar de forma segura dentro del HTML.
