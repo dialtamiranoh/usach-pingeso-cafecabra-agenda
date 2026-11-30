@@ -9,7 +9,6 @@ import { obtenerNotificaciones, marcarNotificacionesLeidas } from '../features/a
 
 interface Notificacion { id: number; texto: string; ts: number; }
 
-import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ChartConfiguration } from 'chart.js/auto';
 import { useAdminPanel, formatFechaEvento, formatFechaInscripcion, formatMonto } from '../features/admin/useAdminPanel';
