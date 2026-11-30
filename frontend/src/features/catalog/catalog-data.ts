@@ -1,5 +1,14 @@
 import type { CatalogEvent } from '@cafecabra/shared';
 import type { BookingSession } from '../booking/booking-data';
+import { faseTemporal, type FaseTemporal } from '../admin/eventos';
+
+// Fase temporal para el catálogo público, reutilizando la misma lógica del panel. Deriva las
+// fechas de las ediciones del evento (no se guarda en base).
+export function faseTemporalCatalogo(event: Pick<CatalogEvent, 'status' | 'editions'>): FaseTemporal | null {
+  const fechas = (event.editions ?? []).flatMap(ed => ed.dates.map(d => d.date)).filter(Boolean).sort();
+  if (!fechas.length) return null;
+  return faseTemporal({ estado: event.status, primeraFecha: fechas[0], ultimaFecha: fechas[fechas.length - 1] });
+}
 
 export interface CatalogItem extends Omit<CatalogEvent, 'image'> {
   image: string;
