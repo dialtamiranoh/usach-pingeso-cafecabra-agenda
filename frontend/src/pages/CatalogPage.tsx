@@ -4,7 +4,6 @@ import type { CatalogItem } from '../features/catalog/catalog-data';
 import { primeraFechaCatalogo } from '../features/catalog/catalog-data';
 import { HeroVideo } from '../components/HeroVideo';
 import { CourseCard } from '../features/catalog/CourseCard';
-import { FaArrowRightLong } from 'react-icons/fa6';
 import { CourseCardSkeleton } from '../components/Skeleton';
 
 type Orden = 'proximos' | 'precio-asc' | 'precio-desc' | 'nombre';
@@ -14,10 +13,8 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
   const [tipo, setTipo] = useState('Todos');
   const [orden, setOrden] = useState<Orden>('proximos');
 
-  // Tipos presentes en el catálogo, para armar el filtro (más la opción "Todos").
   const tipos = useMemo(() => ['Todos', ...Array.from(new Set(catalogItems.map(i => i.type)))], [catalogItems]);
 
-  // Filtra por tipo y ordena según el criterio elegido. Todo en memoria: el catálogo ya viene cargado.
   const visibles = useMemo(() => {
     const filtrados = tipo === 'Todos' ? catalogItems : catalogItems.filter(i => i.type === tipo);
     const copia = [...filtrados];
@@ -32,9 +29,9 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
   return (
     <main id="contenido">
       <section className="hero" id="inicio" aria-labelledby="hero-title">
-        <div className="container hero-inner">
-          <div><p className="eyebrow">CAFÉ CABRA, ESCUELA</p><h1 id="hero-title">Aprende el arte<br />del café.</h1><p className="hero-description">Descubre nuestros cursos y experiencias de café de especialidad. Aprende, practica y comparte tu pasión por el café.</p><a className="button button-dark" href="#cursos">Explorar cursos <FaArrowRightLong aria-hidden="true" /></a></div>
-          <HeroVideo />
+        <HeroVideo />
+        <div className="hero-overlay">
+          <h1 id="hero-title">Aprende el arte del café.</h1>
         </div>
       </section>
       <section className="catalog container" id="cursos" aria-labelledby="catalog-title">
@@ -43,7 +40,6 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
 
         {!loading && !error && catalogItems.length > 0 && (
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            {/* Filtro por tipo: Button Group de HyperUI. En mobile se puede desplazar en horizontal. */}
             <div className="-mx-1 flex gap-1 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               <div className="inline-flex gap-1 rounded-lg border border-[#e5e5e5] bg-[#f5f5f4] p-1">
                 {tipos.map(t => (
@@ -61,7 +57,6 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
               </div>
             </div>
 
-            {/* Ordenar por: Select de HyperUI. Ocupa el ancho completo en mobile. */}
             <div className="flex w-full items-center gap-2 sm:w-auto">
               <label htmlFor="orden-catalogo" className="shrink-0 text-sm text-[#6b6b6b]">Ordenar por</label>
               <select

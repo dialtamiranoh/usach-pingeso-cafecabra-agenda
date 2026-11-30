@@ -28,18 +28,18 @@ img{display:block;width:100%;object-fit:cover}
 .header-inner nav a{font-size:13px}
 .header-inner nav a:hover{color:var(--accent);text-decoration:underline}
 
-.hero{background:#fff;border-bottom:3px solid var(--accent)}
-.hero-inner{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:64px;align-items:center;padding-block:55px}
+.hero{position:relative;background:#000;border-bottom:4px solid var(--accent);overflow:hidden}
+.hero-overlay{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:clamp(300px,50vh,460px);padding:40px 16px;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.55))}
 .eyebrow{font-size:10px;letter-spacing:2px;font-weight:700;margin:0 0 20px}
-.hero h1{font-size:clamp(42px,4.8vw,65px);font-weight:750;letter-spacing:-2px;line-height:1.07;margin:0 0 26px}
+.hero h1{color:#fff;font-size:clamp(40px,6vw,72px);font-weight:750;letter-spacing:-2px;line-height:1.05;margin:0;text-shadow:0 2px 14px rgba(0,0,0,.45)}
 .hero-description{font-size:16px;line-height:1.65;max-width:410px;margin:0 0 32px}
 .button{min-height:44px;display:inline-flex;align-items:center;justify-content:space-between;gap:32px;border:1px solid transparent;border-radius:4px;padding:12px 18px;font-size:13px;font-weight:600;transition:background .15s}
 .button-dark{background:var(--ink);color:#fff}
 .button-dark:hover{background:var(--accent);color:var(--ink)}
-.hero-photo{max-width:460px;justify-self:end;width:100%}
-.hero-photo img{height:390px;border-radius:5px}
-.hero-video-frame{position:relative;overflow:hidden;border-radius:5px;background:#000}
-.hero-video-frame video{display:block;width:100%;height:390px;object-fit:cover}
+.hero-photo{position:absolute;inset:0;width:100%;max-width:none;margin:0}
+.hero-photo img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.hero-video-frame{position:absolute;inset:0;overflow:hidden;background:#000}
+.hero-video-frame video{display:block;width:100%;height:100%;object-fit:cover}
 
 .catalog{padding-block:53px 44px}
 .section-heading{display:flex;justify-content:space-between;align-items:center}
@@ -79,11 +79,11 @@ img{display:block;width:100%;object-fit:cover}
 .header-inner{min-height:88px}
 .brand-logo img{height:52px}
 .header-inner nav a{font-size:11px}
-.hero-inner{grid-template-columns:1fr;gap:30px;padding-block:36px}
-.hero h1{font-size:46px}
+.hero-overlay{min-height:clamp(240px,44vh,360px);padding:28px 16px}
+.hero h1{font-size:clamp(34px,9vw,46px)}
 .hero-photo{max-width:none}
-.hero-photo img{height:300px}
-.hero-video-frame video{height:300px}
+.hero-photo img{height:100%}
+.hero-video-frame video{height:100%}
 .hero-description{max-width:none}
 .catalog{padding-top:38px}
 .course-grid{grid-template-columns:1fr;gap:22px}
