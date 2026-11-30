@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { createDb } from '../db';
 import type { AppBindings } from '../config/bindings';
 import { publicarEvento } from '../realtime/publish';
+import { crearNotificacion } from '../services/notificaciones';
 
 // RF-11: pasa a EXPIRADO las reservas RESERVADO cuyo plazo de pago venció,
 // liberando el cupo (una reserva EXPIRADO no cuenta como ocupada).
@@ -12,7 +13,9 @@ export async function expireReservations(env: AppBindings): Promise<void> {
     WHERE estado='RESERVADO' AND expira_en IS NOT NULL AND expira_en <= unixepoch()
   `);
   // Si se liberó al menos un cupo, se avisa a los paneles para que refresquen en vivo.
-  if ((resultado.meta?.changes ?? 0) > 0) {
+  const expiradas = resultado.meta?.changes ?? 0;
+  if (expiradas > 0) {
     await publicarEvento(env, { tipo: 'RESERVA_EXPIRADA', ts: Date.now() });
+    await crearNotificacion(db, 'RESERVA_EXPIRADA', `${expiradas} ${expiradas === 1 ? 'reserva expiró' : 'reservas expiraron'} por falta de pago`);
   }
 }

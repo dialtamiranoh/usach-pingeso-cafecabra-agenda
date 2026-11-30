@@ -4,6 +4,8 @@ import { useRealtime } from '../features/admin/useRealtime';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ConfiguracionPage } from './ConfiguracionPage';
 import { StatSkeleton } from '../components/Skeleton';
+import { useEffect, useMemo, useState } from 'react';
+import { obtenerNotificaciones, marcarNotificacionesLeidas } from '../features/admin/notificaciones';
 
 interface Notificacion { id: number; texto: string; ts: number; }
 
@@ -54,6 +56,23 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
   const [noLeidas, setNoLeidas] = useState(0);
   const [campanitaAbierta, setCampanitaAbierta] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Al entrar, recupera el historial persistido para mostrar lo ocurrido mientras no había sesión.
+  useEffect(() => {
+    obtenerNotificaciones().then(({ items, noLeidas }) => {
+      setNotis(items.map(n => ({ id: n.id, texto: n.texto, ts: n.creadaEn })));
+      setNoLeidas(noLeidas);
+    });
+  }, []);
+
+  // Abre o cierra la campanita; al abrirla marca como leídas en el servidor y resetea el contador.
+  function alternarCampanita() {
+    setCampanitaAbierta(abierta => {
+      const siguiente = !abierta;
+      if (siguiente) { setNoLeidas(0); marcarNotificacionesLeidas(); }
+      return siguiente;
+    });
+  }
 
   useRealtime(evento => {
     // Cualquier evento refresca los datos del panel en vivo.
@@ -174,7 +193,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
             <div className="relative">
               <button
                 type="button"
-                onClick={() => { setCampanitaAbierta(v => !v); setNoLeidas(0); }}
+                onClick={alternarCampanita}
                 className="relative rounded-md p-2 text-[#6b6b6b] transition-colors hover:bg-[#f5f5f4]"
                 aria-label="Notificaciones"
               >

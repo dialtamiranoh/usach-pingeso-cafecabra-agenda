@@ -12,6 +12,7 @@ export { AgendaHub } from './realtime/AgendaHub';
 import { mantenedorRoutes } from './routes/mantenedores';
 import { eventoAdminRoutes } from './routes/eventos-admin';
 import { imageLibraryRoutes } from './routes/image-library';
+import { notificacionRoutes } from './routes/notificaciones';
 
 
 const app = new Hono<{ Bindings: AppBindings }>();
@@ -22,6 +23,7 @@ app.route('/api', mantenedorRoutes);
 app.route('/api', adminEnrollmentRoutes);
 app.route('/api', eventoAdminRoutes);
 app.route('/api', imageLibraryRoutes);
+app.route('/api', notificacionRoutes);
 
 app.get('/api/health', async c => {
   const body = await checkHealth(c.env);

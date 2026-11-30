@@ -414,6 +414,17 @@ export const notificacionesReserva = sqliteTable("notificaciones_reserva", {
   proveedorId: text("proveedor_id"),
 });
 
+
+/* Notificaciones del panel (campanita). Se persisten para poder mostrar al admin
+   lo ocurrido mientras no tenía la sesión abierta. `leida_en` NULL = no leída. */
+export const notificacion = sqliteTable("notificacion", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tipo: text("tipo").notNull(),
+  texto: text("texto").notNull(),
+  creadaEn: integer("creada_en", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  leidaEn: integer("leida_en", { mode: "timestamp" }),
+});
+
 /* ────────────────────────────────────────────────────────────────────────
    Tipos inferidos (para uso en el resto del back)
    ──────────────────────────────────────────────────────────────────────── */
