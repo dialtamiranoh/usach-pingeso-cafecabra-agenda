@@ -378,6 +378,12 @@ export const notificacionesPago = sqliteTable("notificaciones_pago", {
   cuentaOrigen: text("cuenta_origen"),
   asunto: text("asunto"),
   remitente: text("remitente"),
+    // Últimos 4 de la cuenta destino (para verificar que el pago fue a la cuenta de Café Cabra).
+  cuentaDestino: text("cuenta_destino"),
+  // Código de transacción del banco (respaldo).
+  transaccion: text("transaccion"),
+  // Key del comprobante guardado en R2_PAGOS (imagen o correo), para la revisión manual.
+  comprobanteKey: text("comprobante_key"),
   // RN-22: PENDIENTE | CONCILIADO
   estado: text("estado", { enum: ["PENDIENTE", "CONCILIADO"] })
     .notNull()

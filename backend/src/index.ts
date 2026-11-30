@@ -13,6 +13,7 @@ import { mantenedorRoutes } from './routes/mantenedores';
 import { eventoAdminRoutes } from './routes/eventos-admin';
 import { imageLibraryRoutes } from './routes/image-library';
 import { notificacionRoutes } from './routes/notificaciones';
+import { conciliarPagos } from './services/conciliacion';
 
 
 const app = new Hono<{ Bindings: AppBindings }>();
@@ -36,7 +37,7 @@ app.on(['GET', 'POST'], '/api/auth/*', async c => {
 });
 app.post('/api/email/pagos', async c => {
   if (!c.env.RESEND_API_KEY) return c.json({error:'Servicio de correo no configurado'},503);
-    return receivePaymentEmail(c.req.raw,c.env.RESEND_API_KEY,c.env.cafe_cabra_agenda_db);
+      return receivePaymentEmail(c.req.raw,c.env);
 });
 
 // Tiempo real: el panel abre un WebSocket aquí. Requiere sesión de administrador; se reenvía
@@ -57,5 +58,6 @@ export default {
   fetch: (request: Request, env: AppBindings, ctx: ExecutionContext) => app.fetch(request, env, ctx),
   async scheduled(_controller: ScheduledController, env: AppBindings, ctx: ExecutionContext) {
     ctx.waitUntil(expireReservations(env).catch(error => console.error('Error en cron de expiración', error)));
+    ctx.waitUntil(conciliarPagos(env).catch(error => console.error('Error en cron de conciliación', error)));
   },
 };

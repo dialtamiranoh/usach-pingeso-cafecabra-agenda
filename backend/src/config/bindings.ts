@@ -8,4 +8,12 @@ export type AppBindings = CloudflareEnv & {
   ADMIN_BOOTSTRAP_TOKEN?: string;
   // Hub de tiempo real (Durable Object).
   AGENDA_HUB: DurableObjectNamespace<AgendaHub>;
+
+  // Bucket donde se guardan los comprobantes de pago recibidos (para conciliación y revisión).
+  R2_PAGOS: R2Bucket;
+  // Workers AI, para el OCR de los pantallazos de transferencia.
+  AI: Ai;
+  
 };
+
+

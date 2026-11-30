@@ -1,11 +1,16 @@
 import { convert } from "html-to-text";
 import { simpleParser } from "mailparser";
+import type { Attachment } from "mailparser";
 import { Resend } from "resend";
 import { REMITENTE, esc, asunto, layout, encabezado, dataCard, callout, signoffCliente, signoffAdmin } from "./plantilla";
 import { crearNotificacionD1 } from "../../services/notificaciones";
+import type { AppBindings } from "../../config/bindings";
+import { detectarBancoPorRemitente } from "../banks";
+import { comprobanteVacio, type ComprobanteParseado } from "../banks/types";
+import { ocrComprobanteBancoChile } from "../banks/ocr";
 
-export async function receivePaymentEmail(request: Request, apiKey: string, db?: D1Database) {
-  const resend = new Resend(apiKey);
+export async function receivePaymentEmail(request: Request, env: AppBindings) {
+  const resend = new Resend(env.RESEND_API_KEY ?? "");
   try {
     const fromHeader = request.headers.get("X-Email-From");
     const toHeader = request.headers.get("X-Email-To");
@@ -96,10 +101,69 @@ export async function receivePaymentEmail(request: Request, apiKey: string, db?:
         console.error(`Error enviando correo ${index === 0 ? 'al admin' : 'al cliente'}:`, result.reason);
       }
     });
-    if (db) await crearNotificacionD1(db, 'PAGO_COMPROBANTE', `Nuevo comprobante de pago recibido de ${senderName}`);
+
+    // Aviso para la campanita del panel.
+    await crearNotificacionD1(env.cafe_cabra_agenda_db, 'PAGO_COMPROBANTE', `Nuevo comprobante de pago recibido de ${senderName}`);
+
+    // Registro para conciliación: deja la notificación PENDIENTE en notificaciones_pago.
+    try {
+      await registrarNotificacionPago(env, {
+        messageId: parsed.messageId ?? null,
+        remitente: senderEmail ?? '',
+        asunto: asuntoRecibido,
+        attachments: allAttachments,
+        texto: contenido,
+      });
+    } catch (e) {
+      console.error('No se pudo registrar la notificación de pago', e);
+    }
+
     return Response.json({ ok: true }, { status: 200 });
   } catch (error) {
     console.error("Error procesando email:", error);
     return Response.json({ error: "Error interno" }, { status: 500 });
   }
+}
+
+// Registra el correo recibido como una notificación de pago PENDIENTE (RN-18). Detecta el banco
+// por remitente y parsea el texto; si no hay monto y viene un pantallazo, usa OCR. Guarda el
+// comprobante en R2_PAGOS. Idempotente por Message-ID.
+async function registrarNotificacionPago(env: AppBindings, datosCorreo: {
+  messageId: string | null; remitente: string; asunto: string; attachments: Attachment[]; texto: string;
+}) {
+  const d1 = env.cafe_cabra_agenda_db;
+  const { messageId, remitente, asunto: asuntoCorreo, attachments, texto } = datosCorreo;
+
+  if (messageId) {
+    const existe = await d1.prepare('SELECT 1 FROM notificaciones_pago WHERE email_id=?').bind(messageId).first();
+    if (existe) return;
+  }
+
+  const banco = detectarBancoPorRemitente(remitente);
+  let datos: ComprobanteParseado = banco ? banco.parsearTexto(texto) : { ...comprobanteVacio };
+
+  const imagen = attachments.find(a => (a.contentType ?? '').startsWith('image/'));
+  if (datos.monto == null && imagen) {
+    const ocr = await ocrComprobanteBancoChile(env.AI, new Uint8Array(imagen.content));
+    if (ocr) datos = ocr;
+  }
+
+  let comprobanteKey: string | null = null;
+  try {
+    if (imagen) {
+      comprobanteKey = `comprobantes/${crypto.randomUUID()}-${(imagen.filename ?? 'comprobante').replace(/[^\w.\-]/g, '_')}`;
+      await env.R2_PAGOS.put(comprobanteKey, imagen.content, { httpMetadata: { contentType: imagen.contentType ?? 'application/octet-stream' } });
+    } else if (texto.trim()) {
+      comprobanteKey = `comprobantes/${crypto.randomUUID()}.txt`;
+      await env.R2_PAGOS.put(comprobanteKey, texto, { httpMetadata: { contentType: 'text/plain; charset=utf-8' } });
+    }
+  } catch (e) {
+    console.error('No se pudo guardar el comprobante en R2_PAGOS', e);
+  }
+
+  await d1.prepare(`INSERT INTO notificaciones_pago
+    (email_id, monto, banco_origen, cuenta_origen, cuenta_destino, transaccion, asunto, remitente, comprobante_key, estado)
+    VALUES (?,?,?,?,?,?,?,?,?, 'PENDIENTE')`)
+    .bind(messageId, datos.monto, datos.banco, datos.cuentaOrigenUlt4, datos.cuentaDestinoUlt4, datos.transaccion, asuntoCorreo, remitente, comprobanteKey)
+    .run();
 }

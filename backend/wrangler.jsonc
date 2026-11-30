@@ -21,6 +21,9 @@
   "images": {
     "binding": "IMAGES"
   },
+  "ai": {
+    "binding": "AI"
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
@@ -104,7 +107,10 @@
       ],
       "images": {
         "binding": "IMAGES"
-      }
+      },
+            "ai": {
+        "binding": "AI"
+      },
     },
     "local": {
       "name": "usach-pingeso-cafecabra-agenda-local",
@@ -139,7 +145,11 @@
       ],
       "images": {
         "binding": "IMAGES"
-      }
+      },
+      "ai": {
+        "binding": "AI"
+      },
+      
     }
   }
 }
