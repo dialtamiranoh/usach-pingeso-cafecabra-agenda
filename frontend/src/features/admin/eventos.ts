@@ -21,6 +21,22 @@ export interface EventoResumen {
   inscritosActivos: number;
 }
 
+
+// Fase temporal derivada del calendario del evento. No se guarda en base: se calcula a partir
+// de sus jornadas, sin tocar el `estado` (que es el ciclo de publicación/inscripción). Solo
+// aplica a eventos vigentes (ABIERTO o CERRADO); un BORRADOR o CANCELADO no tiene fase temporal.
+export type FaseTemporal = 'INICIADO' | 'FINALIZADO';
+
+export function faseTemporal(evento: Pick<EventoResumen, 'estado' | 'primeraFecha' | 'ultimaFecha'>): FaseTemporal | null {
+  if (evento.estado !== 'ABIERTO' && evento.estado !== 'CERRADO') return null;
+  if (!evento.primeraFecha || !evento.ultimaFecha) return null;
+  const ahora = new Date();
+  const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+  if (hoy > evento.ultimaFecha) return 'FINALIZADO';
+  if (hoy >= evento.primeraFecha) return 'INICIADO';
+  return null; // todavía no empieza
+}
+
 // Jornada de una edición, con la fecha en formato AAAA-MM-DD y el horario en HH:MM-HH:MM.
 export interface Jornada {
   fecha: string;

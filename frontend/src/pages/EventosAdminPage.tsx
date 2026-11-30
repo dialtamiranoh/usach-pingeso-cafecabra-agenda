@@ -7,7 +7,7 @@ import { useRealtime } from '../features/admin/useRealtime';
 import {
   type EventoResumen, type EventoDetalle, type EventoPayload,
   listarEventos, obtenerEvento, crearEvento, actualizarEvento, cerrarEvento,
-  formatearFecha, formatearPrecio,
+  formatearFecha, formatearPrecio, faseTemporal,
 } from '../features/admin/eventos';
 import { TableSkeleton } from '../components/Skeleton';
 
@@ -537,7 +537,18 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                         {!evento.controlaCupo ? 'Entrada liberada' : evento.cupoMaximo === null ? 'Sin límite de cupo' : `Cupo ${evento.cupoMaximo} por edición`}
                       </span>
                     </td>
-                    <td className="px-3 py-2 align-top whitespace-nowrap"><EstadoBadge estado={evento.estado} /></td>
+                                        <td className="px-3 py-2 align-top whitespace-nowrap">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <EstadoBadge estado={evento.estado} />
+                        {(() => {
+                          const fase = faseTemporal(evento);
+                          if (!fase) return null;
+                          return fase === 'INICIADO'
+                            ? <EstadoBadge estado="Iniciado" tono="acento" />
+                            : <EstadoBadge estado="Finalizado" tono="neutral" />;
+                        })()}
+                      </div>
+                    </td>
                     <td className="px-3 py-2 align-top whitespace-nowrap">
                       {cierrePendiente === evento.id ? (
                         <div className="flex items-center gap-2">

@@ -5,6 +5,7 @@ import { getAdminSession } from './admin';
 import { DecisionError, decideReservation, assignReservationEdition, enrollmentDetail, listEnrollments, type DecisionInput } from '../services/reservation-decisions';
 import { sendDecisionNotification } from '../integrations/email/reservation-decision';
 import { publicarEvento } from '../realtime/publish';
+import { crearNotificacionD1 } from '../services/notificaciones';
 
 export const adminEnrollmentRoutes = new Hono<{ Bindings: AppBindings; Variables: { adminId: string } }>();
 adminEnrollmentRoutes.use('/admin/inscritos*', bodyLimit({ maxSize: 4000, onError: c => c.json({ error: 'Solicitud demasiado extensa.' }, 413) }));
@@ -58,7 +59,13 @@ adminEnrollmentRoutes.post('/admin/inscritos/:id/decision', async c => {
   } catch { throw new DecisionError('Solicitud inválida.', 400); }
   const id = validId(c.req.param('id'));
   const result = await decideReservation(c.env.cafe_cabra_agenda_db, id, c.get('adminId'), input);
-  if (result.changed) await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
+  if (result.changed) {
+    await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
+    const esConfirmar = input.action === 'CONFIRMAR';
+    await crearNotificacionD1(c.env.cafe_cabra_agenda_db,
+      esConfirmar ? 'RESERVA_CONFIRMADA' : 'RESERVA_CANCELADA',
+      `${esConfirmar ? 'Reserva confirmada' : 'Reserva cancelada'}: ${result.detail.attendee} en ${result.detail.event}`);
+  }
   if (result.detail.notification) await sendDecisionNotification(c.env.cafe_cabra_agenda_db, result.detail.notification.id, c.env.RESEND_API_KEY);
   return c.json(await enrollmentDetail(c.env.cafe_cabra_agenda_db, id));
 });

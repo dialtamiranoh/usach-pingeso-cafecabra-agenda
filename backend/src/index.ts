@@ -36,7 +36,7 @@ app.on(['GET', 'POST'], '/api/auth/*', async c => {
 });
 app.post('/api/email/pagos', async c => {
   if (!c.env.RESEND_API_KEY) return c.json({error:'Servicio de correo no configurado'},503);
-  return receivePaymentEmail(c.req.raw,c.env.RESEND_API_KEY);
+    return receivePaymentEmail(c.req.raw,c.env.RESEND_API_KEY,c.env.cafe_cabra_agenda_db);
 });
 
 // Tiempo real: el panel abre un WebSocket aquí. Requiere sesión de administrador; se reenvía

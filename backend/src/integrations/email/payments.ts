@@ -2,8 +2,9 @@ import { convert } from "html-to-text";
 import { simpleParser } from "mailparser";
 import { Resend } from "resend";
 import { REMITENTE, esc, asunto, layout, encabezado, dataCard, callout, signoffCliente, signoffAdmin } from "./plantilla";
+import { crearNotificacionD1 } from "../../services/notificaciones";
 
-export async function receivePaymentEmail(request: Request, apiKey: string) {
+export async function receivePaymentEmail(request: Request, apiKey: string, db?: D1Database) {
   const resend = new Resend(apiKey);
   try {
     const fromHeader = request.headers.get("X-Email-From");
@@ -95,7 +96,7 @@ export async function receivePaymentEmail(request: Request, apiKey: string) {
         console.error(`Error enviando correo ${index === 0 ? 'al admin' : 'al cliente'}:`, result.reason);
       }
     });
-
+    if (db) await crearNotificacionD1(db, 'PAGO_COMPROBANTE', `Nuevo comprobante de pago recibido de ${senderName}`);
     return Response.json({ ok: true }, { status: 200 });
   } catch (error) {
     console.error("Error procesando email:", error);

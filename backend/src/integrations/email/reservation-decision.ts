@@ -1,6 +1,6 @@
 import { Resend } from 'resend';
 import { REMITENTE, esc, fechaLarga, layout, encabezado, dataCard, callout, signoffCliente, textoAParrafo } from './plantilla';
-
+import { crearNotificacionD1 } from '../../services/notificaciones';
 
 export type DecisionEmailSender = (mail: { to: string; subject: string; text: string; html?: string; key: string }) => Promise<string>;
 
@@ -67,5 +67,6 @@ export async function sendDecisionNotification(db: D1Database, id: string, apiKe
   } catch {
     await db.prepare("UPDATE notificaciones_reserva SET estado='ERROR',bloqueado_en=NULL WHERE id=? AND intentos=? AND estado='ENVIANDO'").bind(id, mail.intentos).run();
     console.error('No se pudo enviar la notificación de decisión de reserva.');
+    await crearNotificacionD1(db, 'CORREO_FALLIDO', `No se pudo enviar el correo de decisión a ${mail.destinatario}`);
   }
 }

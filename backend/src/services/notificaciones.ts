@@ -16,6 +16,23 @@ export interface NotificacionItem {
 export async function crearNotificacion(db: DB, tipo: string, texto: string): Promise<void> {
   await db.insert(notificacion).values({ tipo, texto });
 }
+// Variante para los puntos que trabajan con el binding D1 directo (fuera de Drizzle).
+export async function crearNotificacionD1(d1: D1Database, tipo: string, texto: string): Promise<void> {
+  await d1.prepare('INSERT INTO notificacion (tipo, texto) VALUES (?, ?)').bind(tipo, texto).run();
+}
+
+// Si tras una inscripción la edición quedó sin cupo, deja una notificación. Como una vez lleno
+// ya no entran más inscripciones, el aviso se genera una sola vez (en la que ocupa el último cupo).
+export async function avisarCupoCompleto(d1: D1Database, eventoId: number, edicionId: string, titulo: string): Promise<void> {
+  const fila = await d1.prepare(`
+    SELECT CASE WHEN e.controla_cupo=1 AND d.cupo_maximo IS NOT NULL
+             AND (SELECT COUNT(*) FROM reservas r WHERE r.evento_id=d.evento_id AND (r.edicion_id=d.id OR r.edicion_id IS NULL)
+                  AND (r.estado='CONFIRMADO' OR (r.estado='RESERVADO' AND (r.expira_en IS NULL OR r.expira_en>unixepoch())))) >= d.cupo_maximo
+           THEN 1 ELSE 0 END AS lleno
+    FROM ediciones d JOIN eventos e ON e.id=d.evento_id
+    WHERE d.id=? AND d.evento_id=?`).bind(edicionId, eventoId).first<{ lleno: number }>();
+  if (fila?.lleno) await crearNotificacionD1(d1, 'CUPO_COMPLETO', `El curso ${titulo} completó su cupo`);
+}
 
 // Lista las notificaciones más recientes y el total sin leer (contado sobre toda la tabla,
 // no solo sobre las que se devuelven).

@@ -8,7 +8,7 @@ import { configuracion, eventos, reservas, tipoEvento, ediciones } from '../db/s
 import { sendEnrollmentEmails } from '../integrations/email/enrollment';
 import { normalizarInstitucionFinanciera, normalizarTipoCuenta } from '@cafecabra/shared';
 import { publicarEvento } from '../realtime/publish';
-import { crearNotificacion } from '../services/notificaciones';
+import { crearNotificacion, avisarCupoCompleto } from '../services/notificaciones';
 
 type DB = ReturnType<typeof createDb>;
 
@@ -173,7 +173,8 @@ enrollmentRoutes.post('/inscripciones', async c => {
     await notify({ paid: false });
     await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, ts: Date.now() });
     await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`);
-    return c.json({ code, status: 'CONFIRMADO', eventId, editionId }, 201);    return c.json({ code, status: 'CONFIRMADO', eventId, editionId }, 201);
+    await avisarCupoCompleto(c.env.cafe_cabra_agenda_db, eventIdNum, editionId, titulo);
+    return c.json({ code, status: 'CONFIRMADO', eventId, editionId }, 201);
   }
 
   // ---- Flujo PAGADO: nace RESERVADO con plazo de pago (12 h) ----
@@ -226,5 +227,6 @@ enrollmentRoutes.post('/inscripciones', async c => {
     await notify({ paid: true, transfer, payer: { rut: payerRut, bank: originBank, accountType, account: accountLastFour } });
   await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, ts: Date.now() });
   await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`);
+  await avisarCupoCompleto(c.env.cafe_cabra_agenda_db, eventIdNum, editionId, titulo);
   return c.json({ code, status: 'RESERVADO', eventId, editionId, transfer }, 201);
 });
