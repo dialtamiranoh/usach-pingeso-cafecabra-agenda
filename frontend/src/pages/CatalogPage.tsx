@@ -32,6 +32,7 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
         <HeroVideo />
         <div className="hero-overlay">
           <h1 id="hero-title">Aprende el arte del café.</h1>
+          <p className="hero-description">Descubre nuestros cursos y experiencias de café de especialidad. Aprende, practica y comparte tu pasión por el café.</p>
         </div>
       </section>
       <section className="catalog container" id="cursos" aria-labelledby="catalog-title">
