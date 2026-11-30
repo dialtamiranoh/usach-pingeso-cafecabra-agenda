@@ -38,7 +38,7 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
         </div>
       </section>
       <section className="catalog container" id="cursos" aria-labelledby="catalog-title">
-        <div className="section-heading"><h2 id="catalog-title">Cursos y eventos</h2><span aria-hidden="true">01 /</span></div>
+        <div className="section-heading"><h2 id="catalog-title">Cursos y eventos</h2></div>
         <p className="section-description">Descubre nuestras experiencias y aprende nuevas técnicas junto a expertos del café.</p>
 
         {!loading && !error && catalogItems.length > 0 && (
