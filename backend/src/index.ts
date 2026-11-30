@@ -48,7 +48,7 @@ app.get('/api/realtime', async c => {
 });
 
 app.notFound(c => c.json({error:'Ruta no encontrada'},404));
-app.onError((error,c) => { console.error('Error de API',error.message); return c.json({error:'Error interno'},500); });
+app.onError((error,c) => { console.error('Error de API', error); return c.json({ error: error instanceof Error ? error.message : 'Error interno' }, 500); });
 
 // Cron Trigger (RF-11): expira reservas impagas vencidas y libera el cupo.
 export default {
