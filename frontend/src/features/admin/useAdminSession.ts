@@ -53,7 +53,7 @@ export async function signInAdmin(email: string, password: string): Promise<stri
 // (para no revelar qué cuentas están registradas), así que el éxito es siempre el mismo mensaje.
 export async function solicitarRecuperacion(email: string): Promise<string | null> {
   try {
-    const res = await fetch('/api/auth/forget-password', {
+      const res = await fetch('/api/auth/request-password-reset', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
