@@ -17,6 +17,13 @@ export interface CatalogItem extends Omit<CatalogEvent, 'image'> {
   topics: string[];
   sessions: BookingSession[];
 }
+
+// Primera fecha del evento (AAAA-MM-DD) para ordenar el catálogo; sin fechas, va al final.
+export function primeraFechaCatalogo(event: Pick<CatalogEvent, 'editions'>): string {
+  const fechas = (event.editions ?? []).flatMap(ed => ed.dates.map(d => d.date)).filter(Boolean).sort();
+  return fechas[0] ?? '9999-12-31';
+}
+
 // Fotografía decorativa provisional, no es una foto oficial del curso.
 export const heroImage = 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=900&q=85';
 export const formatPrice = (price: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(price);
