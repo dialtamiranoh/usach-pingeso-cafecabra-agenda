@@ -1,12 +1,14 @@
 import { bancoChile, parsearOCRBancoChile } from './banco-chile';
 import type { BancoParser } from './types';
 
-// Registro de bancos soportados. Para sumar uno nuevo: crear su archivo que implemente
-// BancoParser y agregarlo a esta lista.
 export const BANCOS: BancoParser[] = [bancoChile];
 
-export function detectarBancoPorRemitente(remitente: string): BancoParser | null {
-  return BANCOS.find(b => b.detectaRemitente(remitente)) ?? null;
+// Detecta el banco por remitente (correo directo) y, si no, por el contenido del cuerpo
+// (correo reenviado: el remitente ya no es el banco, pero el comprobante va dentro).
+export function detectarBanco(remitente: string, texto: string): BancoParser | null {
+  return BANCOS.find(b => b.detectaRemitente(remitente))
+    ?? BANCOS.find(b => b.detectaContenido(texto))
+    ?? null;
 }
 
 export { bancoChile, parsearOCRBancoChile };

@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import { REMITENTE, esc, asunto, layout, encabezado, dataCard, callout, signoffCliente, signoffAdmin } from "./plantilla";
 import { crearNotificacionD1 } from "../../services/notificaciones";
 import type { AppBindings } from "../../config/bindings";
-import { detectarBancoPorRemitente } from "../banks";
+import { detectarBanco } from "../banks";
 import { comprobanteVacio, type ComprobanteParseado } from "../banks/types";
 import { ocrComprobanteBancoChile } from "../banks/ocr";
 
@@ -139,7 +139,8 @@ async function registrarNotificacionPago(env: AppBindings, datosCorreo: {
     if (existe) return;
   }
 
-  const banco = detectarBancoPorRemitente(remitente);
+  const banco = detectarBanco(remitente, texto);
+  
   let datos: ComprobanteParseado = banco ? banco.parsearTexto(texto) : { ...comprobanteVacio };
 
   const imagen = attachments.find(a => (a.contentType ?? '').startsWith('image/'));

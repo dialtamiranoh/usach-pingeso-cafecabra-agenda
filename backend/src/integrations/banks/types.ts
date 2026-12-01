@@ -12,6 +12,9 @@ export interface ComprobanteParseado {
 export interface BancoParser {
   nombre: string;
   detectaRemitente(remitente: string): boolean;
+  // ¿El cuerpo contiene un comprobante de este banco? (sirve cuando el cliente REENVÍA el correo,
+  // porque ahí el remitente ya no es el banco pero el comprobante va dentro del cuerpo).
+  detectaContenido(texto: string): boolean;
   parsearTexto(texto: string): ComprobanteParseado;
   promptOCR(): string;
 }

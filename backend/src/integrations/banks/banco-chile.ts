@@ -12,6 +12,10 @@ export const bancoChile: BancoParser = {
     return r.includes('bancochile.cl') || r.includes('bancodechile');
   },
 
+  detectaContenido(texto: string): boolean {
+    return /bancochile|banco de chile/i.test(texto || '');
+  },
+
   parsearTexto(texto: string): ComprobanteParseado {
     const limpio = texto.replace(/\s+/g, ' ').trim();
     const monto = montoAEntero(limpio.match(/Monto\s*\$?\s*([\d.]+)/i)?.[1] ?? null);
