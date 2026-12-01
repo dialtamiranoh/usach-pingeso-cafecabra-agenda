@@ -1,4 +1,4 @@
-# Café Cabra — Agenda
+# Café Cabra Agenda
 
 Repositorio con frontend React/Vite y backend Hono/Cloudflare Workers separados mediante npm workspaces.
 
@@ -7,7 +7,7 @@ Repositorio con frontend React/Vite y backend Hono/Cloudflare Workers separados 
 - `frontend/`: pantallas React, navegación, estilos, logo oficial y cliente Better Auth.
 - `backend/`: API, Better Auth, correos, configuración Cloudflare y acceso a D1.
 - `backend/src/db/schema.ts`: esquema Drizzle aportado por el equipo.
-- `backend/migrations/`: las dos migraciones originales y sus snapshots, trasladados sin modificar SQL.
+- `backend/migrations/`: las migraciones de la base y sus snapshots.
 - `shared/`: contratos públicos de cliente y servidor.
 - `docs/`: arquitectura y procedimiento de integración.
 
@@ -29,7 +29,7 @@ El frontend contiene catálogo, detalle, calendario e inscripción. Consulta las
 
 ## Autenticación y correo
 
-La autenticación original se adaptó a `backend/src/auth/index.ts` y `/api/auth/*`, conservando la configuración de registro, sesiones y rate limiting de Better Auth. El cliente está en `frontend/src/services/auth-client.ts`; aún no hay pantallas de login ni permisos del panel implementados.
+La autenticación original se adaptó a `backend/src/auth/index.ts` y `/api/auth/*`, conservando la configuración de registro, sesiones y rate limiting de Better Auth. El cliente está en `frontend/src/services/auth-client.ts`. El panel ya cuenta con login, sesión y recuperación de contraseña por correo (ver la sección correspondiente más abajo).
 
 Para probar autenticación, crear `backend/.dev.vars` a partir de `.dev.vars.example` si no existe y configurar `BETTER_AUTH_SECRET` con un valor local aleatorio. Generar uno con:
 
@@ -108,3 +108,23 @@ La migración `0004_far_ogun.sql` relaciona cada reserva con la edición elegida
 ## Biblioteca de imágenes
 
 Mantenedores incluye una biblioteca con carga por botón o arrastre, optimización a WebP y eliminación protegida de imágenes en uso. En Eventos se pueden seleccionar hasta tres imágenes y definir la principal. La migración `0007_biblioteca_imagenes.sql` agrega la biblioteca y su relación con `evento_media`; las fotos anteriores se conservan hasta reemplazarlas explícitamente. En local los archivos usan R2 simulado. Antes de publicar en dev hay que crear o verificar el bucket `cafecabra-imagenes-dev` para la conexión `R2_MEDIA`. Ver `docs/biblioteca-imagenes.md`. Prueba aislada: `node scripts/check-image-library.mjs`.
+
+## Recuperación de contraseña
+
+El login del panel incluye recuperación por correo (Better Auth + Resend). El administrador solicita el enlace en `/admin/recuperar`, recibe un correo con el token y fija una nueva contraseña en esa misma pantalla. Requiere `RESEND_API_KEY` y que el origen esté en la lista de orígenes confiables. No agrega migración. Archivos: `auth/index.ts` (callback `sendResetPassword`), `integrations/email/password-reset.ts`, y las pantallas `AdminRecuperarPage`, `AdminGate` y `AdminLoginPage`. En better-auth 1.7.12 el endpoint es `/request-password-reset`.
+
+## Centro de notificaciones del panel
+
+La campanita del panel persiste las notificaciones en la tabla `notificacion` (migración `0009_notificaciones`), de modo que al entrar se recupera lo ocurrido mientras la sesión estuvo cerrada. Genera alertas por inscripción nueva, comprobante de pago recibido, confirmación y cancelación de reserva, fallo de envío de correo y cupo completo. Se agregan en vivo por el WebSocket y se marcan como leídas al abrir la campanita.
+
+## Estado temporal de eventos
+
+El panel de eventos y el catálogo muestran una etiqueta derivada, "Iniciado" o "Finalizado", calculada a partir de las jornadas del evento, sin alterar el estado real (BORRADOR, ABIERTO, CERRADO, CANCELADO). Es solo visual y no toca la lógica de inscripción ni de catálogo.
+
+## Filtro y orden del catálogo
+
+El catálogo público permite filtrar por tipo y ordenar (más próximos, precio, nombre), con componentes de HyperUI y diseño responsive para mobile. El hero muestra el video a todo el ancho con el título y la bajada encima, y una franja de acento en el borde inferior.
+
+## Conciliación de transferencias
+
+La casilla `pagos@cafecabra.cl` alimenta la conciliación. Un Worker puente reenvía el correo crudo al endpoint `POST /api/email/pagos`, protegido con el token compartido `X-Pagos-Token` (sin token responde 401). Cada correo se registra como fila PENDIENTE en `notificaciones_pago` (la migración `0010_conciliacion_pagos` agrega `cuenta_destino`, `transaccion` y `comprobante_key`), guardando el comprobante en el bucket `R2_PAGOS`. El banco se detecta por remitente o por contenido (para correos reenviados). De los correos de Banco de Chile en texto se parsean monto, cuentas y transacción; de los pantallazos se extraen con OCR vía Workers AI (`llama-3.2-11b-vision-instruct`, requiere el binding `AI` y aceptar la licencia de Meta una vez por cuenta). La conciliación corre en el cron: cruza monto, banco y últimos 4 de la cuenta de origen contra las reservas RESERVADO, verifica que el destino sea la cuenta de Café Cabra, y confirma la reserva con origen SISTEMA cuando hay una única coincidencia. Para sumar bancos se agrega un archivo en `backend/src/integrations/banks/`. Requiere los bindings `AI` y `R2_PAGOS` en `wrangler.jsonc` y el secreto `PAGOS_WEBHOOK_TOKEN` en el backend (staging y producción) y en el Worker puente.
