@@ -37,7 +37,11 @@ app.on(['GET', 'POST'], '/api/auth/*', async c => {
 });
 app.post('/api/email/pagos', async c => {
   if (!c.env.RESEND_API_KEY) return c.json({error:'Servicio de correo no configurado'},503);
-      return receivePaymentEmail(c.req.raw,c.env);
+  // Solo el Worker puente, que conoce el token compartido, puede postear aquí.
+  if (!c.env.PAGOS_WEBHOOK_TOKEN || c.req.header('X-Pagos-Token') !== c.env.PAGOS_WEBHOOK_TOKEN) {
+    return c.json({ error: 'No autorizado' }, 401);
+  }
+  return receivePaymentEmail(c.req.raw,c.env);
 });
 
 // Tiempo real: el panel abre un WebSocket aquí. Requiere sesión de administrador; se reenvía
