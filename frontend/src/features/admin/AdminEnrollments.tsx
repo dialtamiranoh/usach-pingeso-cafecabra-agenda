@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowsRotate, FaArrowLeftLong } from 'react-icons/fa6';
+import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowsRotate, FaArrowLeftLong, FaReceipt } from 'react-icons/fa6';
 import type { AdminEnrollmentDetail, AdminEnrollmentList, ReservationStatus } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { formatSessionDate } from '../booking/booking-data';
@@ -133,6 +133,9 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
   const busy = useRef(false);
   const requestId = useRef(crypto.randomUUID());
   const [editionChoice, setEditionChoice] = useState('');
+  const [linkId, setLinkId] = useState<number | null>(null);
+  const [linkVerified, setLinkVerified] = useState(false);
+  const linkRequestId = useRef(crypto.randomUUID());
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -183,6 +186,21 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
     finally { busy.current = false; setPending(false); }
   }
 
+  function elegirComprobante(pagoId: number) { setLinkId(pagoId); setLinkVerified(false); setError(''); setMessage(''); linkRequestId.current = crypto.randomUUID(); }
+  async function asociarComprobante(event: FormEvent) {
+    event.preventDefault();
+    if (linkId === null || busy.current) return;
+    if (!linkVerified) { setError('Confirma que revisaste el comprobante y que el monto corresponde.'); return; }
+    busy.current = true; setPending(true); setError(''); setMessage('');
+    try {
+      const updated = await api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}/comprobante`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestId: linkRequestId.current, pagoId: linkId, paymentVerified: linkVerified }), signal: AbortSignal.timeout(20000) });
+      setDetail(updated); setLinkId(null); setMessage('Comprobante asociado e inscripción confirmada.'); onChanged();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'No pudimos asociar el comprobante.');
+      try { const current = await api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}`); setDetail(current); if (!current.canConfirm) { setLinkId(null); onChanged(); } } catch { /* Conserva la solicitud para reintentar con el mismo identificador. */ }
+    } finally { busy.current = false; setPending(false); }
+  }
+
   function choose(value: 'CONFIRMAR' | 'CANCELAR') { setAction(value); setError(''); setMessage(''); setVerified(false); setReason(''); requestId.current = crypto.randomUUID(); }
 
   return <dialog ref={dialog} aria-labelledby="enrollment-detail-title" onClose={onClose} onCancel={event => { if (pending) event.preventDefault(); }}
@@ -228,6 +246,37 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
           </section>
         </div>
 
+        {(detail.comprobantes.length > 0 || (detail.paid && detail.canConfirm)) && <section className="space-y-2 rounded-lg border border-[#e5e5e5] p-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-[#111111]"><FaReceipt aria-hidden="true" /> Comprobantes recibidos</h3>
+          <p className="text-xs text-[#6b6b6b]">Transferencias que llegaron a pagos@cafecabra.cl y calzan con esta inscripción por correo o monto. Revisa el monto, el banco y la cuenta de destino antes de asociar.</p>
+          {!detail.comprobantes.length && <p className={NOTA}>Aún no se recibió ningún comprobante que calce con esta inscripción. Puedes confirmar el pago manualmente si lo validaste por otra vía.</p>}
+          {detail.comprobantes.length > 0 && <ul className="divide-y divide-[#f0efec]">
+            {detail.comprobantes.map(comprobante => <li key={comprobante.id} className="space-y-2 py-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-[#111111]">{comprobante.monto != null ? formatMonto(Math.round(comprobante.monto)) : 'Monto no detectado'}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${comprobante.estado === 'CONCILIADO' ? 'bg-[#e7f4ea] text-[#1a7f37]' : 'bg-[#fdf3c9] text-[#7a6200]'}`}>{comprobante.estado === 'CONCILIADO' ? 'Conciliado' : 'Pendiente'}</span>
+              </div>
+              <dl className="grid gap-x-4 gap-y-0.5 text-xs text-[#6b6b6b] sm:grid-cols-2">
+                <div><span className="text-[#9a9a9a]">Banco: </span>{comprobante.bank || 'No detectado'}</div>
+                <div><span className="text-[#9a9a9a]">Cuenta origen: </span>{comprobante.accountSuffix ? `•••• ${comprobante.accountSuffix.slice(-4)}` : 'No detectada'}</div>
+                <div><span className="text-[#9a9a9a]">Cuenta destino: </span>{comprobante.accountDestino ? `•••• ${comprobante.accountDestino.slice(-4)}` : 'No detectada'}</div>
+                <div><span className="text-[#9a9a9a]">Transacción: </span>{comprobante.transaccion || 'Sin dato'}</div>
+                <div className="sm:col-span-2 [overflow-wrap:anywhere]"><span className="text-[#9a9a9a]">Remitente: </span>{comprobante.remitente || 'Desconocido'}</div>
+                <div className="sm:col-span-2"><span className="text-[#9a9a9a]">Recibido: </span>{dateTime(comprobante.receivedAt)}</div>
+              </dl>
+              {comprobante.comprobanteUrl && <a href={comprobante.comprobanteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-[#111111] underline underline-offset-2 hover:text-black"><FaMagnifyingGlass aria-hidden="true" /> Ver comprobante</a>}
+              {detail.canConfirm && comprobante.estado === 'PENDIENTE' && linkId !== comprobante.id && <div><ActionButton variant="confirmarPago" label="Asociar y confirmar" size="sm" onClick={() => elegirComprobante(comprobante.id)} /></div>}
+              {linkId === comprobante.id && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-3" onSubmit={asociarComprobante}>
+                <label className="flex items-start gap-2 text-sm text-[#111111]"><input type="checkbox" className="mt-0.5" checked={linkVerified} onChange={event => setLinkVerified(event.target.checked)} disabled={pending} /><span>Verifiqué este comprobante y que el monto corresponde a esta inscripción.</span></label>
+                <div className="flex flex-wrap gap-2">
+                  <ActionButton variant="confirmarPago" label={pending ? 'Guardando...' : 'Asociar, confirmar y notificar'} type="submit" size="sm" disabled={pending} />
+                  <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setLinkId(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+                </div>
+              </form>}
+            </li>)}
+          </ul>}
+        </section>}
+        
         {!!detail.dates.length && <section className="space-y-1">
           <h3 className="text-sm font-semibold text-[#111111]">{detail.dates.length > 1 ? 'Jornadas de esta inscripción' : 'Fecha de esta inscripción'}</h3>
           {detail.dates.map(day => <p key={day.date} className="text-sm text-[#111111]">{formatSessionDate(day.date)} • {day.schedule ?? 'Horario por confirmar'}</p>)}

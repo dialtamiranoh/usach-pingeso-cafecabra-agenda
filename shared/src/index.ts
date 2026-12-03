@@ -29,6 +29,11 @@ export interface AdminEnrollment {
   editionId: string | null;
   dates: { date: string; schedule: string | null }[];
 }
+export interface PagoComprobante {
+  id: number; monto: number | null; bank: string | null; accountSuffix: string | null;
+  accountDestino: string | null; transaccion: string | null; remitente: string | null;
+  estado: 'PENDIENTE' | 'CONCILIADO'; receivedAt: number; comprobanteUrl: string | null;
+}
 export interface AdminEnrollmentDetail extends AdminEnrollment {
   phone: string | null; payerRut: string | null; bank: string | null; accountSuffix: string | null;
   notes: string; accountType: string; canConfirm: boolean; canCancel: boolean;
@@ -38,6 +43,7 @@ export interface AdminEnrollmentDetail extends AdminEnrollment {
   needsEdition: boolean;
   decision: { action: 'CONFIRMAR' | 'CANCELAR'; reason: string; date: number } | null;
   notification: { id: string; status: 'PENDIENTE' | 'ENVIANDO' | 'ENVIADO' | 'ERROR'; attempts: number; subject: string; message: string; sentAt: number | null } | null;
+  comprobantes: PagoComprobante[];
 }
 export interface AdminEnrollmentList { items: AdminEnrollment[]; total: number; page: number; pageSize: number }
 

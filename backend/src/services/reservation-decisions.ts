@@ -26,7 +26,8 @@ export async function listEnrollments(db: D1Database, status: string, search: st
   const filter = ` WHERE (?='' OR status=?) AND (?='' OR instr(lower(attendee),lower(?))>0 OR instr(lower(email),lower(?))>0 OR instr(lower(event),lower(?))>0 OR instr(lower(code),lower(?))>0)`;
   const values = [status, status, search, search, search, search, search];
   const count = await db.prepare(`SELECT COUNT(*) AS total FROM (${ROW})${filter}`).bind(...values).first<{ total: number }>();
-  const { results } = await db.prepare(`SELECT * FROM (${ROW})${filter} ORDER BY createdAt DESC,id DESC LIMIT 20 OFFSET ?`).bind(...values, (page - 1) * 20).all<Row>();
+   // Las inscripciones pendientes de pago (RESERVADO) suben primero: son las que piden acción manual.
+  const { results } = await db.prepare(`SELECT * FROM (${ROW})${filter} ORDER BY (status='RESERVADO') DESC,createdAt DESC,id DESC LIMIT 20 OFFSET ?`).bind(...values, (page - 1) * 20).all<Row>();
   // El listado no expone los datos bancarios ni las observaciones del detalle.
   const editions = await loadEditions(db, [...new Set(results.map(row => row.eventId))]);
   const items: AdminEnrollment[] = results.map(row => {
@@ -41,13 +42,30 @@ export async function enrollmentDetail(db: D1Database, id: number): Promise<Admi
   if (!row) throw new DecisionError('La inscripción no existe.', 404);
   let info: Record<string, unknown> = {};
   try { info = JSON.parse(row.observaciones ?? '{}') ?? {}; } catch { /* Observaciones antiguas de texto libre. */ }
-  const [editions, decision, notification] = await Promise.all([
+  // Monto esperado para calzar comprobantes sueltos; solo para inscripciones pagadas.
+  const montoMatch = Number(row.paid) ? (row.amount ?? null) : null;
+  const [editions, decision, notification, comprobantesRes] = await Promise.all([
     loadEditions(db, [row.eventId]),
     db.prepare('SELECT accion AS action,motivo AS reason,creado_en AS date FROM reserva_decisiones WHERE reserva_id=?').bind(id).first<AdminEnrollmentDetail['decision']>(),
     db.prepare(`SELECT n.id,n.estado AS status,n.intentos AS attempts,n.asunto AS subject,n.mensaje AS message,n.enviado_en AS sentAt
       FROM notificaciones_reserva n JOIN reserva_decisiones d ON d.id=n.decision_id WHERE d.reserva_id=?`).bind(id).first<AdminEnrollmentDetail['notification']>(),
-
+    // Comprobantes ya vinculados a esta reserva, más los pendientes sueltos que calzan por correo o monto.
+    db.prepare(`SELECT id,monto,banco_origen AS bank,cuenta_origen AS accountSuffix,cuenta_destino AS accountDestino,
+        transaccion,remitente,estado,recibido_en AS receivedAt,(comprobante_key IS NOT NULL) AS hasFile
+      FROM notificaciones_pago
+      WHERE reserva_id=?1
+         OR (reserva_id IS NULL AND estado='PENDIENTE' AND (
+              (?2<>'' AND instr(lower(remitente),lower(?2))>0)
+              OR (?3 IS NOT NULL AND monto=?3)))
+      ORDER BY (reserva_id=?1) DESC,recibido_en DESC LIMIT 10`)
+      .bind(id, row.email ?? '', montoMatch).all<{ id: number; monto: number | null; bank: string | null; accountSuffix: string | null; accountDestino: string | null; transaccion: string | null; remitente: string | null; estado: 'PENDIENTE' | 'CONCILIADO'; receivedAt: number; hasFile: number }>(),
   ]);
+  const comprobantes = (comprobantesRes.results ?? []).map(c => ({
+    id: c.id, monto: c.monto, bank: c.bank, accountSuffix: c.accountSuffix, accountDestino: c.accountDestino,
+    transaccion: c.transaccion, remitente: c.remitente, estado: c.estado, receivedAt: c.receivedAt,
+    comprobanteUrl: c.hasFile ? `/api/admin/inscritos/comprobante/${c.id}` : null,
+  }));
+  
   const { observaciones, eventId, ...item } = mapRow(row);
   const editionOptions = editions.get(row.eventId) ?? [];
   const selectedEdition = editionOptions.find(edition => edition.id === row.editionId);
@@ -55,7 +73,20 @@ export async function enrollmentDetail(db: D1Database, id: number): Promise<Admi
     accountType: typeof info.tipoCuentaOrigen === 'string' ? info.tipoCuentaOrigen : '',
     canConfirm: !decision && row.status === 'RESERVADO' && Boolean(row.paid) && Boolean(selectedEdition && selectedEdition.status !== 'CANCELADO'),
     canCancel: !decision && ['RESERVADO', 'EN_ESPERA'].includes(row.status),
-    dates: selectedEdition?.dates ?? [], dateMode: selectedEdition && selectedEdition.dates.length > 1 ? 'CONJUNTAS' : 'INDEPENDIENTES', editionOptions, needsEdition: !selectedEdition, decision, notification };
+    dates: selectedEdition?.dates ?? [], dateMode: selectedEdition && selectedEdition.dates.length > 1 ? 'CONJUNTAS' : 'INDEPENDIENTES', editionOptions, needsEdition: !selectedEdition, decision, notification, comprobantes };
+}
+
+// Asociación manual de un comprobante recibido a una inscripción (RN-21): vincula el pago,
+// lo marca CONCILIADO y confirma la reserva en un paso. La confirmación reutiliza decideReservation,
+// por lo que hereda sus validaciones de vigencia e idempotencia; el vínculo se guarda solo si confirma.
+export async function asociarComprobante(db: D1Database, reservaId: number, pagoId: number, actor: string, input: DecisionInput) {
+  const pago = await db.prepare('SELECT reserva_id AS reservaId FROM notificaciones_pago WHERE id=?').bind(pagoId).first<{ reservaId: number | null }>();
+  if (!pago) throw new DecisionError('El comprobante no existe.', 404);
+  if (pago.reservaId != null && pago.reservaId !== reservaId) throw new DecisionError('Ese comprobante ya está asociado a otra inscripción.');
+  const result = await decideReservation(db, reservaId, actor, input);
+  await db.prepare(`UPDATE notificaciones_pago SET reserva_id=?,estado='CONCILIADO',actualizado_por=?,actualizado_en=unixepoch()
+    WHERE id=? AND (reserva_id IS NULL OR reserva_id=?)`).bind(reservaId, actor, pagoId, reservaId).run();
+  return result;
 }
 
 export interface DecisionInput { requestId: string; action: 'CONFIRMAR' | 'CANCELAR'; reason: string; paymentVerified: boolean }

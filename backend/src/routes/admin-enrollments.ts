@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppBindings } from '../config/bindings';
 import { getAdminSession } from './admin';
-import { DecisionError, decideReservation, assignReservationEdition, enrollmentDetail, listEnrollments, type DecisionInput } from '../services/reservation-decisions';
+import { DecisionError, decideReservation, assignReservationEdition, asociarComprobante, enrollmentDetail, listEnrollments, type DecisionInput } from '../services/reservation-decisions';
 import { sendDecisionNotification } from '../integrations/email/reservation-decision';
 import { publicarEvento } from '../realtime/publish';
 import { crearNotificacionD1 } from '../services/notificaciones';
@@ -37,7 +37,39 @@ adminEnrollmentRoutes.get('/admin/inscritos', async c => {
   if (!Number.isSafeInteger(page) || page < 1 || page > 100000) throw new DecisionError('Página inválida.', 400);
   return c.json(await listEnrollments(c.env.cafe_cabra_agenda_db, c.req.query('estado') ?? '', (c.req.query('q') ?? '').trim().slice(0, 120), page));
 });
+
 adminEnrollmentRoutes.get('/admin/inscritos/:id', async c => c.json(await enrollmentDetail(c.env.cafe_cabra_agenda_db, validId(c.req.param('id')))));
+// Sirve el comprobante guardado en R2 (imagen o texto) para la revisión manual, con su content-type original.
+adminEnrollmentRoutes.get('/admin/inscritos/comprobante/:pagoId', async c => {
+  const pagoId = validId(c.req.param('pagoId'));
+  const row = await c.env.cafe_cabra_agenda_db.prepare('SELECT comprobante_key AS key FROM notificaciones_pago WHERE id=?').bind(pagoId).first<{ key: string | null }>();
+  if (!row?.key) throw new DecisionError('El comprobante no está disponible.', 404);
+  const objeto = await c.env.R2_PAGOS.get(row.key);
+  if (!objeto) throw new DecisionError('El comprobante no está disponible.', 404);
+  const headers = new Headers();
+  objeto.writeHttpMetadata(headers);
+  headers.set('Cache-Control', 'private, max-age=60');
+  headers.set('Content-Disposition', 'inline');
+  return new Response(objeto.body, { headers });
+});
+adminEnrollmentRoutes.post('/admin/inscritos/:id/comprobante', async c => {
+  checkJson(c.req.header('content-type'));
+  if (c.req.header('origin') && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(value => value.trim()).includes(c.req.header('origin')!)) return c.json({ error: 'Origen no autorizado.' }, 403);
+  let body: { pagoId?: unknown; requestId?: unknown; paymentVerified?: unknown };
+  try { body = await c.req.json(); if (!body || typeof body !== 'object') throw new Error(); } catch { throw new DecisionError('Solicitud inválida.', 400); }
+  const pagoId = Number(body.pagoId);
+  if (!Number.isSafeInteger(pagoId) || pagoId < 1) throw new DecisionError('Comprobante inválido.', 400);
+  const id = validId(c.req.param('id'));
+  const input: DecisionInput = { requestId: typeof body.requestId === 'string' ? body.requestId : '', action: 'CONFIRMAR', reason: '', paymentVerified: body.paymentVerified === true };
+  const result = await asociarComprobante(c.env.cafe_cabra_agenda_db, id, pagoId, c.get('adminId'), input);
+  if (result.changed) {
+    await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
+    await crearNotificacionD1(c.env.cafe_cabra_agenda_db, 'RESERVA_CONFIRMADA', `Reserva confirmada: ${result.detail.attendee} en ${result.detail.event}`);
+  }
+  if (result.detail.notification) await sendDecisionNotification(c.env.cafe_cabra_agenda_db, result.detail.notification.id, c.env.RESEND_API_KEY);
+  return c.json(await enrollmentDetail(c.env.cafe_cabra_agenda_db, id));
+});
+
 adminEnrollmentRoutes.post('/admin/inscritos/:id/edicion', async c => {
   checkJson(c.req.header('content-type'));
   if (c.req.header('origin') && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(value => value.trim()).includes(c.req.header('origin')!)) return c.json({ error: 'Origen no autorizado.' }, 403);
