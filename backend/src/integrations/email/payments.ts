@@ -7,7 +7,7 @@ import { crearNotificacionD1 } from "../../services/notificaciones";
 import type { AppBindings } from "../../config/bindings";
 import { detectarBanco } from "../banks";
 import { comprobanteVacio, type ComprobanteParseado } from "../banks/types";
-import { ocrComprobanteBancoChile } from "../banks/ocr";
+import { ocrComprobante } from "../banks/ocr";
 
 export async function receivePaymentEmail(request: Request, env: AppBindings) {
   const resend = new Resend(env.RESEND_API_KEY ?? "");
@@ -145,7 +145,7 @@ async function registrarNotificacionPago(env: AppBindings, datosCorreo: {
 
   const imagen = attachments.find(a => (a.contentType ?? '').startsWith('image/'));
   if (datos.monto == null && imagen) {
-    const ocr = await ocrComprobanteBancoChile(env.AI, new Uint8Array(imagen.content));
+    const ocr = await ocrComprobante(env.AI, new Uint8Array(imagen.content));
     if (ocr) datos = ocr;
   }
 
