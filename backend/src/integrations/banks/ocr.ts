@@ -32,12 +32,15 @@ export async function ocrComprobante(ai: Ai, imagen: Uint8Array): Promise<Compro
 function promptGenerico(): string {
   return [
     'Eres un lector de comprobantes de transferencia bancaria chilenos.',
-    'La imagen es un comprobante o pantallazo de una transferencia.',
-    `Identifica el banco desde el que se envió el dinero (el banco de ORIGEN) entre estas opciones: ${BANCOS_OCR.join(', ')}, u "Otro".`,
+    'La imagen es un comprobante o pantallazo de una transferencia de dinero.',
+    'Para identificar el banco de ORIGEN (desde donde SALIÓ el dinero), fíjate PRIMERO en el logo o la marca que aparece en la parte superior del comprobante: ese logo es el del banco de origen (por ejemplo "itaú" naranjo es Banco Itaú).',
+    'Un comprobante tiene dos partes: el ORIGEN (quien envía, bajo "Desde", "Origen" o "Cuenta de origen") y el DESTINO (quien recibe, bajo "Para", "Destino" o "Destinatario").',
+    'MUY IMPORTANTE: el banco que debes informar es el del ORIGEN. Si un nombre de banco aparece solamente en la parte "Para" o "Destino" (y no en el logo superior), ese es el banco de DESTINO y NO debes informarlo como banco de origen.',
+    `El banco de origen debe ser uno de estos: ${BANCOS_OCR.join(', ')}, u "Otro".`,
     'Devuelve EXCLUSIVAMENTE un JSON válido, sin texto adicional, con esta forma exacta:',
-    '{"banco": "<nombre del banco de origen, o Otro>", "monto": <entero en pesos sin puntos ni símbolos o null>,',
-    '"cuenta_origen_ult4": "<últimos 4 dígitos de la cuenta de origen o null>",',
-    '"cuenta_destino_ult4": "<últimos 4 dígitos de la cuenta de destino o null>",',
+    '{"banco": "<banco de ORIGEN segun el logo superior, o Otro>", "monto": <entero en pesos sin puntos ni símbolos o null>,',
+    '"cuenta_origen_ult4": "<últimos 4 dígitos de la cuenta que aparece en Desde u Origen, o null>",',
+    '"cuenta_destino_ult4": "<últimos 4 dígitos de la cuenta que aparece en Para o Destino, o null>",',
     '"transaccion": "<número o código de transacción o null>"}',
     'El monto va sin puntos de miles ni signo peso (ej: 66349). Si no reconoces un dato, usa null.',
   ].join(' ');
