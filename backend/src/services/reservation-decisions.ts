@@ -1,4 +1,5 @@
 import { loadEditions } from './editions';
+import { celdasCertificado } from './certificados';
 import { asunto } from '../integrations/email/plantilla';
 import type { AdminEnrollment, AdminEnrollmentDetail, ReservationStatus } from '@cafecabra/shared';
 
@@ -30,9 +31,10 @@ export async function listEnrollments(db: D1Database, status: string, search: st
   const { results } = await db.prepare(`SELECT * FROM (${ROW})${filter} ORDER BY (status='RESERVADO') DESC,createdAt DESC,id DESC LIMIT 20 OFFSET ?`).bind(...values, (page - 1) * 20).all<Row>();
   // El listado no expone los datos bancarios ni las observaciones del detalle.
   const editions = await loadEditions(db, [...new Set(results.map(row => row.eventId))]);
+  const celdas = await celdasCertificado(db, results.map(row => row.id));
   const items: AdminEnrollment[] = results.map(row => {
     const { phone, payerRut, bank, accountSuffix, observaciones, eventId, ...item } = mapRow(row);
-    return { ...item, dates: (editions.get(row.eventId) ?? []).find(edition => edition.id === row.editionId)?.dates ?? [] };
+    return { ...item, dates: (editions.get(row.eventId) ?? []).find(edition => edition.id === row.editionId)?.dates ?? [], certificateCell: celdas.get(row.id) };
   });
   return { items, total: count?.total ?? 0, page, pageSize: 20 };
 }

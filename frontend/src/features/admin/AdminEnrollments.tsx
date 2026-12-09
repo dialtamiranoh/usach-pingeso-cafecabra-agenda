@@ -6,6 +6,8 @@ import { formatSessionDate } from '../booking/booking-data';
 import { EstadoBadge } from '../../components/EstadoBadge';
 import { ActionButton } from '../../components/ActionButton';
 import { TableSkeleton } from '../../components/Skeleton';
+import { EnrollmentCertificate } from './EnrollmentCertificate';
+import { CertificateCells } from './CertificateCell';
 
 const LABELS: Record<ReservationStatus, string> = { RESERVADO: 'Pendiente de pago', CONFIRMADO: 'Confirmada', CANCELADO: 'Cancelada', EXPIRADO: 'Expirada', EN_ESPERA: 'En espera' };
 const NOTICES = { PENDIENTE: 'Pendiente de envío', ENVIANDO: 'En proceso de envío', ENVIADO: 'Aceptada por el servicio de correo', ERROR: 'Error de envío' };
@@ -32,6 +34,10 @@ function Dato({ termino, children }: { termino: string; children: ReactNode }) {
 }
 
 export function AdminEnrollments({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
+  return <EnrollmentsList refreshKey={refreshKey} onChanged={onChanged} />;
+}
+
+function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
   const [data, setData] = useState<AdminEnrollmentList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -76,7 +82,7 @@ export function AdminEnrollments({ refreshKey, onChanged }: { refreshKey: number
       <button className={BTN_PRIMARIO} type="submit"><FaMagnifyingGlass aria-hidden="true" /> Buscar</button>
     </form>
 
-    {loading && <TableSkeleton rows={6} cols={6} />}
+    {loading && <TableSkeleton rows={6} cols={7} />}
     {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
 
     {data && !error && <div className="space-y-4">
@@ -85,7 +91,7 @@ export function AdminEnrollments({ refreshKey, onChanged }: { refreshKey: number
         <table className="min-w-full divide-y divide-[#e5e5e5] text-sm">
           <thead className="text-left">
             <tr className="*:whitespace-nowrap *:px-3 *:py-2 *:font-medium *:text-[#111111]">
-              <th scope="col">Participante</th><th scope="col">Actividad</th><th scope="col">Estado</th><th scope="col">Monto esperado</th><th scope="col">Inscripción</th><th scope="col">Acción</th>
+              <th scope="col">Participante</th><th scope="col">Actividad</th><th scope="col">Estado</th><th scope="col">Monto esperado</th><th scope="col">Inscripción</th><th scope="col">Asistencia</th><th scope="col">Prueba</th><th scope="col">Certificado</th><th scope="col">Acción</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e5e5e5]">
@@ -103,6 +109,7 @@ export function AdminEnrollments({ refreshKey, onChanged }: { refreshKey: number
               <td><EstadoBadge estado={item.status} label={LABELS[item.status]} /></td>
               <td className="whitespace-nowrap text-[#111111]">{item.paid ? formatMonto(item.amount) : 'Gratuita'}</td>
               <td className="whitespace-nowrap text-[#6b6b6b]">{dateTime(item.createdAt)}</td>
+              <CertificateCells item={item} onChanged={() => { setRevision(value => value + 1); onChanged(); }} />
               <td><ActionButton variant="ver" label="Ver detalle" size="sm" onClick={() => setSelectedId(item.id)} aria-label={`Ver detalle de ${item.attendee}`} /></td>
             </tr>)}
           </tbody>
@@ -294,6 +301,8 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
           </label>
           <ActionButton variant="guardar" label="Asignar edición" type="submit" loading={pending} disabled={!editionChoice} />
         </form>}
+
+        {detail.status === 'CONFIRMADO' && <EnrollmentCertificate reservaId={detail.id} />}
 
         {detail.notes && <section className="space-y-1">
           <h3 className="text-sm font-semibold text-[#111111]">Observaciones del inscrito</h3>

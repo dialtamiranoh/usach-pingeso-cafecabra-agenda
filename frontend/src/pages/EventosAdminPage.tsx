@@ -40,6 +40,7 @@ interface EventoForm {
   cupoMaximo: string;
   controlaCupo: boolean;
   incluyeCertificado: boolean;
+  tienePrueba: boolean;
   incluye: string;
   // Cadena vacía significa mantener el estado actual, lo cual se usa en un evento cerrado
   // para editar sus datos sin volver a abrirlo.
@@ -55,7 +56,7 @@ const nuevaEdicion = (): EdicionForm => ({ id: null, cupo: '', cuposOcupados: 0,
 function formularioVacio(): EventoForm {
   return {
     tipoEventoId: '', ubicacionId: '', nombre: '', descripcion: '', precio: '0', cupoMaximo: '',
-    controlaCupo: true, incluyeCertificado: false, incluye: '', estado: 'ABIERTO',
+    controlaCupo: true, incluyeCertificado: false, tienePrueba: false, incluye: '', estado: 'ABIERTO',
     instructorIds: [], opcionAlimentariaIds: [], ediciones: [nuevaEdicion()],
     imagenes: [], imagenesModificadas: true,
   };
@@ -74,6 +75,7 @@ function formularioDesdeEvento(evento: EventoDetalle): EventoForm {
     cupoMaximo: evento.cupoMaximo === null ? '' : String(evento.cupoMaximo),
     controlaCupo: evento.controlaCupo,
     incluyeCertificado: evento.incluyeCertificado,
+    tienePrueba: evento.tienePrueba,
     incluye: evento.incluye ?? '',
     // Un evento cerrado se mantiene cerrado al guardar, salvo que el administrador elija
     // volver a abrirlo o dejarlo en borrador.
@@ -132,6 +134,7 @@ function construirPayload(form: EventoForm, exigePago: boolean): { payload?: Eve
       controlaCupo: form.controlaCupo,
       // Un tipo sin pago previo, como la cata, no genera certificado (SCRUM-23).
       incluyeCertificado: exigePago && form.incluyeCertificado,
+      tienePrueba: exigePago && form.incluyeCertificado && form.tienePrueba,
       incluye: form.incluye.trim() || null,
       instructorIds: form.instructorIds,
       ...(form.imagenesModificadas ? { imagenIds: form.imagenes.map(image => image.id!) } : {}),
@@ -373,6 +376,11 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
               <input type="checkbox" checked={exigePago && form.incluyeCertificado} disabled={!exigePago}
                 onChange={e => actualizar('incluyeCertificado', e.target.checked)} />
               Incluye certificado{!exigePago && form.tipoEventoId && <span className="text-xs text-[#9a9a9a]">(no aplica a este tipo de evento)</span>}
+            </label>
+            <label className="flex items-center gap-2 text-sm text-[#111111]">
+              <input type="checkbox" checked={exigePago && form.incluyeCertificado && form.tienePrueba} disabled={!exigePago || !form.incluyeCertificado}
+                onChange={e => actualizar('tienePrueba', e.target.checked)} />
+              Tiene prueba final <span className="text-xs text-[#9a9a9a]">(el certificado exige asistir y aprobar)</span>
             </label>
             <div>
               <label className={CLASE_LABEL} htmlFor="evento-estado">Estado</label>

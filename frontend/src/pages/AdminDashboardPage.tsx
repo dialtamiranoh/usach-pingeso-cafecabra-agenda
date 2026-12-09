@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { AdminEnrollments } from '../features/admin/AdminEnrollments';
+import { AdminCertificates } from '../features/admin/AdminCertificates';
 import { useRealtime } from '../features/admin/useRealtime';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ConfiguracionPage } from './ConfiguracionPage';
@@ -15,7 +16,7 @@ import { useAdminPanel, formatFechaEvento, formatFechaInscripcion, formatMonto }
 import { ChartCanvas } from '../features/admin/ChartCanvas';
 import { MantenedoresPage } from './MantenedoresPage';
 import { EventosAdminPage } from './EventosAdminPage';
-import { FaGauge, FaCalendarDays, FaUsers, FaMoneyBillTransfer, FaSliders, FaGear, FaArrowLeftLong } from 'react-icons/fa6';
+import { FaGauge, FaCalendarDays, FaUsers, FaMoneyBillTransfer, FaSliders, FaGear, FaArrowLeftLong, FaCertificate } from 'react-icons/fa6';
 
 // Panel de administración. Portado del template analytics-dashboard de HyperUI
 // (sidebar colapsable, tarjetas, gráfico de línea, dona y tabla) con Chart.js,
@@ -26,6 +27,7 @@ const NAV = [
   { key: 'eventos', label: 'Eventos', Icon: FaCalendarDays },
   { key: 'inscritos', label: 'Inscritos', Icon: FaUsers },
   { key: 'pagos', label: 'Pagos', Icon: FaMoneyBillTransfer },
+  { key: 'certificados', label: 'Certificados', Icon: FaCertificate },
   { key: 'mantenedores', label: 'Mantenedores', Icon: FaSliders },
   { key: 'configuracion', label: 'Configuración', Icon: FaGear },
 ];
@@ -228,7 +230,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
         </header>
 
         <main className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
-          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : <>
+          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : active === 'certificados' ? <AdminCertificates /> : <>
           {loading && <StatSkeleton />}
 
           {error && !loading && (

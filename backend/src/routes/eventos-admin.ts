@@ -92,6 +92,7 @@ type EventoEntrada = {
   cupoMaximo: number | null;
   controlaCupo: boolean;
   incluyeCertificado: boolean;
+  tienePrueba: boolean;
   incluye: string | null;
   instructorIds: number[];
   opcionAlimentariaIds: number[];
@@ -216,6 +217,7 @@ function leerEvento(cuerpo: unknown): Resultado<EventoEntrada> {
       cupoMaximo,
       controlaCupo,
       incluyeCertificado: b.incluyeCertificado === true,
+      tienePrueba: b.tienePrueba === true,
       incluye: textoOpcional(b.incluye),
       instructorIds,
       opcionAlimentariaIds,
@@ -258,6 +260,8 @@ async function validarContraBase(db: ReturnType<typeof createDb>, datos: EventoE
     return `Un evento de tipo ${tipo.nombre} no genera certificado.`;
   }
 
+  if (datos.tienePrueba && !datos.incluyeCertificado) return 'La prueba final solo aplica a cursos que incluyen certificado.';
+
   if (datos.instructorIds.length > 0) {
     const activos = await db.select({ id: instructores.id }).from(instructores)
       .where(and(inArray(instructores.id, datos.instructorIds), eq(instructores.activo, true)));
@@ -282,6 +286,7 @@ function columnasEvento(datos: EventoEntrada) {
     cupoMaximo: datos.cupoMaximo,
     controlaCupo: datos.controlaCupo,
     incluyeCertificado: datos.incluyeCertificado,
+    tienePrueba: datos.tienePrueba,
     incluye: datos.incluye,
   };
 }
@@ -313,6 +318,7 @@ async function cargarEvento(c: Context<Entorno>, id: number) {
     cupoMaximo: evento.cupoMaximo,
     controlaCupo: evento.controlaCupo,
     incluyeCertificado: evento.incluyeCertificado,
+    tienePrueba: evento.tienePrueba,
     incluye: evento.incluye,
     estado: evento.estado,
     instructorIds: relInstructores.map(r => r.id),

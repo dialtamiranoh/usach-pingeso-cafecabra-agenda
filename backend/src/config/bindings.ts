@@ -7,6 +7,8 @@ export type AppBindings = CloudflareEnv & {
   
   // Token de un solo uso para sembrar el primer administrador (endpoint bootstrap).
   ADMIN_BOOTSTRAP_TOKEN?: string;
+  // Dirección que abre el QR del certificado. Si falta, se usa BETTER_AUTH_URL. En local sirve para probar desde el celular.
+  URL_PUBLICA_CERTIFICADOS?: string;
 
   // Hub de tiempo real (Durable Object).
   AGENDA_HUB: DurableObjectNamespace<AgendaHub>;

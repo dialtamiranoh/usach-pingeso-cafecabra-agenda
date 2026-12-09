@@ -20,6 +20,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - name: Prueba de certificados
+        run: node scripts/check-certificados.mjs
+      - name: Esquema de Drizzle al día
+        run: |
+          npm run db:generate --workspace backend
+          test -z "$(git status --porcelain backend/migrations)" || { echo "El esquema cambió sin migración/snapshot"; git status --porcelain backend/migrations; exit 1; }
       - run: npm run build
       - name: Apply D1 migrations (development)
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'

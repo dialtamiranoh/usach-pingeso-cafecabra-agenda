@@ -198,6 +198,10 @@ export const eventos = sqliteTable("eventos", {
   incluyeCertificado: integer("incluye_certificado", { mode: "boolean" })
     .notNull()
     .default(false),
+  // true = el curso tiene prueba final: para recibir certificado hay que asistir Y aprobar.
+  tienePrueba: integer("tiene_prueba", { mode: "boolean" })
+    .notNull()
+    .default(false),
   incluye: text("incluye"),
   // RN-06: BORRADOR | ABIERTO | CERRADO | CANCELADO
   estado: text("estado", {
@@ -347,6 +351,12 @@ export const reservas = sqliteTable(
     }),
     confirmadoEn: integer("confirmado_en", { mode: "timestamp" }),
     expiraEn: integer("expira_en", { mode: "timestamp" }),
+    // Asistencia marcada por el administrador. NULL = sin registrar, true = asistió, false = no asistió.
+    asistio: integer("asistio", { mode: "boolean" }),
+    asistenciaPor: text("asistencia_por").references(() => user.id),
+    asistenciaEn: integer("asistencia_en"),
+    // Resultado de la prueba final (solo cursos con prueba). NULL = sin registrar, true = aprobó, false = no aprobó.
+    aprobo: integer("aprobo", { mode: "boolean" }),
     actualizadoPor: text("actualizado_por").references(() => user.id),
     actualizadoEn: integer("actualizado_en", { mode: "timestamp" }),
     creadoEn: integer("creado_en", { mode: "timestamp" })
@@ -432,6 +442,39 @@ export const notificacion = sqliteTable("notificacion", {
 });
 
 /* ────────────────────────────────────────────────────────────────────────
+   CERTIFICADOS
+   Uno por reserva confirmada de un evento con `incluye_certificado`. Guarda una
+   copia de nombre, curso y fechas al momento de emitir. emitido_por NULL = emitido
+   automáticamente por el cron.
+   ──────────────────────────────────────────────────────────────────────── */
+
+export const certificados = sqliteTable(
+  "certificados",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    reservaId: integer("reserva_id").notNull().unique().references(() => reservas.id),
+    numero: text("numero").notNull().unique(), // CC + AAAAMMDD + azar (ej. CC20261207K7Q2M9)
+    anio: integer("anio").notNull(),
+    secuencia: integer("secuencia").notNull(),
+    alumnoNombre: text("alumno_nombre").notNull(),
+    cursoNombre: text("curso_nombre").notNull(),
+    fechaInicio: text("fecha_inicio").notNull(), // ISO 'YYYY-MM-DD'
+    fechaFin: text("fecha_fin").notNull(),
+    emitidoPor: text("emitido_por").references(() => user.id),
+    emitidoEn: integer("emitido_en").notNull().default(sql`(unixepoch())`),
+    // Clave del PDF guardado en R2_MEDIA (certificados/<numero>.pdf). NULL = aún no guardado.
+    pdfClave: text("pdf_clave"),
+    // Envío por correo al contacto de la inscripción.
+    correoEstado: text("correo_estado", { enum: ["PENDIENTE", "ENVIANDO", "ENVIADO", "ERROR"] }).notNull().default("PENDIENTE"),
+    correoIntentos: integer("correo_intentos").notNull().default(0),
+    correoBloqueadoEn: integer("correo_bloqueado_en"),
+    correoEnviadoEn: integer("correo_enviado_en"),
+    correoProveedorId: text("correo_proveedor_id"),
+  },
+  (t) => [uniqueIndex("uq_certificados_anio_secuencia").on(t.anio, t.secuencia)],
+);
+
+/* ────────────────────────────────────────────────────────────────────────
    Tipos inferidos (para uso en el resto del back)
    ──────────────────────────────────────────────────────────────────────── */
 export type Usuario = typeof user.$inferSelect;
@@ -441,3 +484,4 @@ export type EventoMedia = typeof eventoMedia.$inferSelect;
 export type Reserva = typeof reservas.$inferSelect;
 export type NuevaReserva = typeof reservas.$inferInsert;
 export type NotificacionPago = typeof notificacionesPago.$inferSelect;
+export type Certificado = typeof certificados.$inferSelect;
