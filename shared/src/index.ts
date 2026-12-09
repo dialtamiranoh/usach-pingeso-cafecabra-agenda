@@ -28,6 +28,7 @@ export interface AdminEnrollment {
   amount: number; amountRecorded: boolean; paid: boolean;
   editionId: string | null;
   dates: { date: string; schedule: string | null }[];
+  certificateCell?: EnrollmentCertificateCell; // asistencia y certificado, para la tabla de inscritos
 }
 export interface PagoComprobante {
   id: number; monto: number | null; bank: string | null; accountSuffix: string | null;
@@ -179,4 +180,58 @@ export interface HealthResponse {
   tableCount?: number;
   entorno?: string | null;
   error?: string;
+}
+
+// --- Certificados ---
+export type CertificateEmailStatus = 'PENDIENTE' | 'ENVIANDO' | 'ENVIADO' | 'ERROR';
+export interface AdminCertificate {
+  id: number; numero: string; reservaId: number;
+  attendee: string; email: string | null; course: string;
+  startDate: string; endDate: string; dateText: string; // fechas ISO y su texto legible
+  issuedAt: number;
+  stored: boolean;                                // el PDF ya está guardado en R2
+  emailStatus: CertificateEmailStatus; emailSentAt: number | null;
+}
+export interface AdminCertificateList {
+  items: AdminCertificate[]; total: number; page: number; pageSize: number;
+  pending: number;     // Reservas que ya cumplen las condiciones y aún no tienen certificado.
+  autoEmail: boolean;  // Envío automático por correo activado.
+  emailsSent: number;  // Certificados cuyo correo ya se envió.
+  emailsTotal: number; // Certificados emitidos (todos).
+}
+export interface CertificateVerification {
+  result: 'VALIDO' | 'NO_ENCONTRADO' | 'FORMATO_INVALIDO';
+  certificate: AdminCertificate | null;
+}
+// Verificación pública: solo datos mínimos, con el nombre abreviado.
+export interface PublicCertificateVerification {
+  result: CertificateVerification['result'];
+  numero?: string; course?: string; dateText?: string; attendee?: string; issuedAt?: number;
+}
+
+// --- Asistencia ---
+export interface AttendanceEdition {
+  id: string; eventId: number; event: string; dateText: string;
+  confirmed: number; attended: number; notAttended: number; unmarked: number;
+}
+export interface AttendancePerson {
+  reservaId: number; name: string; email: string;
+  attended: boolean | null; certificate: string | null;
+}
+export interface AttendanceDetail { edition: AttendanceEdition; people: AttendancePerson[] }
+export interface EnrollmentCertificateInfo {
+  reservaId: number; attendee: string;
+  attended: boolean | null; hasTest: boolean; approved: boolean | null; certificate: AdminCertificate | null;
+  blockReason: string | null;
+}
+
+// Estado de asistencia y certificado de una inscripción, tal como se muestra en la tabla de inscritos.
+export interface EnrollmentCertificateCell {
+  eligible: boolean;        // confirmada, con fecha asignada y el curso incluye certificado
+  attended: boolean | null;
+  hasTest: boolean;         // el curso tiene prueba final
+  approved: boolean | null; // resultado de la prueba (solo si hasTest)
+  started: boolean;         // el curso ya comenzó (se puede marcar asistencia)
+  finished: boolean;        // el curso ya terminó (se puede emitir el certificado)
+  certificate: { id: number; numero: string } | null;
 }

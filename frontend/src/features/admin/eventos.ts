@@ -65,6 +65,7 @@ export interface EventoDetalle {
   cupoMaximo: number | null;
   controlaCupo: boolean;
   incluyeCertificado: boolean;
+  tienePrueba: boolean;
   incluye: string | null;
   estado: EstadoEvento;
   instructorIds: number[];
@@ -84,6 +85,7 @@ export interface EventoPayload {
   cupoMaximo: number | null;
   controlaCupo: boolean;
   incluyeCertificado: boolean;
+  tienePrueba: boolean;
   incluye: string | null;
   instructorIds: number[];
   opcionAlimentariaIds: number[];

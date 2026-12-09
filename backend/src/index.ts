@@ -14,6 +14,9 @@ import { eventoAdminRoutes } from './routes/eventos-admin';
 import { imageLibraryRoutes } from './routes/image-library';
 import { notificacionRoutes } from './routes/notificaciones';
 import { conciliarPagos } from './services/conciliacion';
+import { certificadoAdminRoutes } from './routes/certificados-admin';
+import { certificadoPublicoRoutes } from './routes/certificados-publico';
+import { emitirCertificados } from './jobs/emitir-certificados';
 
 
 const app = new Hono<{ Bindings: AppBindings }>();
@@ -25,6 +28,8 @@ app.route('/api', adminEnrollmentRoutes);
 app.route('/api', eventoAdminRoutes);
 app.route('/api', imageLibraryRoutes);
 app.route('/api', notificacionRoutes);
+app.route('/api', certificadoAdminRoutes);
+app.route('/api', certificadoPublicoRoutes);
 
 app.get('/api/health', async c => {
   const body = await checkHealth(c.env);
@@ -63,5 +68,6 @@ export default {
   async scheduled(_controller: ScheduledController, env: AppBindings, ctx: ExecutionContext) {
     ctx.waitUntil(expireReservations(env).catch(error => console.error('Error en cron de expiración', error)));
     ctx.waitUntil(conciliarPagos(env).catch(error => console.error('Error en cron de conciliación', error)));
+    ctx.waitUntil(emitirCertificados(env).catch(error => console.error('Error en cron de certificados', error)));
   },
 };

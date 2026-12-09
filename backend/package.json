@@ -28,20 +28,23 @@
     "postdb:seed:event:local": "npm run db:editions:local"
   },
   "dependencies": {
-    "hono": "^4.0.0",
+    "@cafecabra/shared": "0.1.0",
+    "better-auth": "^1.7.10",
     "drizzle-orm": "^0.45.3",
+    "fflate": "^0.8.4",
+    "hono": "^4.0.0",
     "html-to-text": "^10.0.1",
     "mailparser": "^3.9.32",
-    "resend": "^6.18.0-canary.0",
-    "@cafecabra/shared": "0.1.0",
-    "better-auth": "^1.7.10"
+    "pdf-lib": "^1.17.1",
+    "qrcode-generator": "^2.0.4",
+    "resend": "^6.18.0-canary.0"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
-    "wrangler": "^4.143.1",
-    "drizzle-kit": "^0.31.11",
-    "@types/node": "^26.6.3",
     "@types/html-to-text": "^9.0.4",
-    "@types/mailparser": "^3.9.0"
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^26.6.3",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "7.0.2",
+    "wrangler": "^4.143.1"
   }
 }

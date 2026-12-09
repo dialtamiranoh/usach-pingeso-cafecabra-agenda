@@ -12,6 +12,7 @@ import { useCatalog } from './features/catalog/useCatalog';
 import { emptyDraft, validatePersonalDetails, type EnrollmentDraft } from './features/booking/booking-data';
 //import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminGate } from './pages/AdminGate';
+import VerifyCertificatePage from './pages/VerifyCertificatePage';
 
 function RouteAccessibility({ contentKey }: { contentKey: string }) {
   const { pathname, hash } = useLocation();
@@ -82,6 +83,8 @@ export default function App() {
       <Route path="/cursos/:courseId/agenda" element={<CourseRoute view="agenda" {...routeProps} />} />
       <Route path="/cursos/:courseId/inscripcion" element={<CourseRoute view="enrollment" {...routeProps} />} />
       <Route path="/cursos/:courseId/transferencia" element={<CourseRoute view="transfer" {...routeProps} />} />
+      <Route path="/verificar" element={<VerifyCertificatePage />} />
+      <Route path="/verificar/:numero" element={<VerifyCertificatePage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     <RouteAccessibility contentKey={`${loading}-${error}-${catalogItems.length}`} />

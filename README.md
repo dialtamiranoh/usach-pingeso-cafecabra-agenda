@@ -77,6 +77,10 @@ Se requieren los secretos de GitHub `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_
 
 El formulario también incluye preferencias alimentarias, alergias, Instagram y datos declarados de quien transferirá en actividades de pago. Los eventos gratuitos permiten persistencia local; los de pago siguen en demostración. Ver docs/formulario-inscripcion.md para validaciones y campos pendientes de acordar en D1.
 
+## Certificados
+
+Los certificados se emiten al terminar el curso **solo a quienes asistieron** (asistencia marcada en el panel), con número tipo `CC20261207K7Q2M9`, PDF guardado en R2, envío opcional por correo, verificación pública en `/verificar` y se administran en la sección **Certificados** del panel (ver, descargar PDF, comprobar validez y enviar por correo). Los cursos pueden tener prueba final: en ese caso el certificado exige asistir y aprobar. El diseño del PDF es provisional. Ver docs/certificados.md.
+
 ## Cursos de ejemplo en D1 local
 
 Después de aplicar las migraciones locales, ejecutar `npm run db:seed:local --workspace backend` para cargar los tres cursos reales de noviembre de 2026. Consultarlos con `npm run db:courses:local --workspace backend`. Estos comandos solo utilizan D1 local y no publican cambios. Ver `docs/cursos-ejemplo.md` para fechas, estados y datos pendientes. El catálogo del frontend consulta estos datos mediante la API.
