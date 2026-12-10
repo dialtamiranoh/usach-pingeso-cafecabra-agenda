@@ -141,8 +141,8 @@ export function EnrollmentPage({ course, session, draft, onChange, step }: {
         </ReservationSummary>
       </form>
       <dialog ref={review} className="course-dialog" aria-labelledby="review-title" onCancel={event => { if (pending) event.preventDefault(); }} onClick={event => { if (!pending && event.target === event.currentTarget) review.current?.close(); }}>
+        <button type="button" className="dialog-close" aria-label="Cerrar revisión" disabled={pending} onClick={() => review.current?.close()}>×</button>
         <div className="dialog-content">
-          <button type="button" className="dialog-close" aria-label="Cerrar revisión" disabled={pending} onClick={() => review.current?.close()}>×</button>
           <p className="eyebrow">REVISIÓN DE INSCRIPCIÓN</p><h2 id="review-title">Revisa tus datos</h2>
           <p>{course.title}</p>
           {session.days.map(day => <p key={`${day.date}-${day.startTime}`}>{formatSessionDate(day.date)} • {day.startTime} – {day.endTime}</p>)}

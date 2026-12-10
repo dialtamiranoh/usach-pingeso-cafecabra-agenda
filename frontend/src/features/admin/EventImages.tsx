@@ -27,12 +27,16 @@ export function EventImages({ images, onChange, disabled }: { images: SelectedIm
     </div>
     {legacy && <p className="text-xs text-[#6b6b6b]">Estas fotos son anteriores a la biblioteca y se conservarán al guardar. Si eliges imágenes de la biblioteca, reemplazarán las fotos actuales.</p>}
     <button type="button" className={button} disabled={disabled} onClick={open}>Seleccionar desde la biblioteca</button>
-    <dialog ref={dialog} aria-labelledby="image-selector-title" className="m-auto max-h-[85dvh] w-[min(960px,94vw)] overflow-y-auto rounded-lg p-4 backdrop:bg-black/50 sm:p-5">
-      <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><h3 id="image-selector-title" className="text-lg font-semibold">Seleccionar imágenes</h3><p className="text-sm text-[#6b6b6b]">{draft.length} de 3 seleccionadas. Sube nuevas fotos desde Mantenedores → Biblioteca de imágenes.</p></div>
-        <button type="button" className={button} onClick={() => dialog.current?.close()}>Cancelar</button></div>
-      <ImageLibrary selection={draft.map(image => image.id!)} onToggle={toggle} />
-      <div className="sticky bottom-0 mt-4 flex justify-end border-t border-[#e5e5e5] bg-white pt-3">
-        <button type="button" className={button + ' bg-black text-white'} onClick={() => { onChange(draft); dialog.current?.close(); }}>Usar selección ({draft.length})</button>
+    <dialog ref={dialog} aria-labelledby="image-selector-title" className="m-auto max-h-[85dvh] w-[min(960px,94vw)] overflow-hidden rounded-lg p-0 backdrop:bg-black/50">
+      <div className="flex max-h-[85dvh] flex-col">
+        <div className="flex flex-col items-start gap-3 border-b border-[#e5e5e5] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"><div className="min-w-0"><h3 id="image-selector-title" className="text-lg font-semibold">Seleccionar imágenes</h3><p className="text-sm text-[#6b6b6b]">{draft.length} de 3 seleccionadas. Sube nuevas fotos desde Mantenedores, en Biblioteca de imágenes.</p></div>
+          <button type="button" className={button} onClick={() => dialog.current?.close()}>Cancelar</button></div>
+        <div className="overflow-y-auto p-4 sm:p-5">
+          <ImageLibrary selection={draft.map(image => image.id!)} onToggle={toggle} />
+        </div>
+        <div className="flex justify-end border-t border-[#e5e5e5] bg-white px-4 py-3 sm:px-5">
+          <button type="button" className={button + ' bg-black text-white'} onClick={() => { onChange(draft); dialog.current?.close(); }}>Usar selección ({draft.length})</button>
+        </div>
       </div>
     </dialog>
   </section>;

@@ -202,14 +202,19 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
 
   function choose(value: 'CONFIRMAR' | 'CANCELAR') { setAction(value); setError(''); setMessage(''); setVerified(false); setReason(''); requestId.current = crypto.randomUUID(); }
 
+  // Una vez que hay un comprobante conciliado con esta reserva, mostramos solo ese y ocultamos el resto de los disponibles.
+  const comprobantes = detail?.comprobantes ?? [];
+  const comprobantesVisibles = comprobantes.some(c => c.estado === 'CONCILIADO') ? comprobantes.filter(c => c.estado === 'CONCILIADO') : comprobantes;
+
   return <dialog ref={dialog} aria-labelledby="enrollment-detail-title" onClose={onClose} onCancel={event => { if (pending) event.preventDefault(); }}
     className="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-lg bg-white p-0 backdrop:bg-black/50">
-    <div className="max-h-[85dvh] space-y-5 overflow-y-auto p-4 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
+    <div className="flex max-h-[85dvh] flex-col">
+      <div className="flex items-start justify-between gap-4 border-b border-[#e5e5e5] bg-white px-4 py-3 sm:px-6">
         <h2 id="enrollment-detail-title" className="text-lg font-semibold text-[#111111]">Detalle de inscripción</h2>
         <button type="button" aria-label="Cerrar detalle" disabled={pending} onClick={() => dialog.current?.close()}
           className="flex size-11 shrink-0 items-center justify-center rounded-md p-1 text-[#6b6b6b] transition-colors hover:bg-[#f5f5f4] disabled:opacity-50"><FaXmark aria-hidden="true" className="size-5" /></button>
       </div>
+      <div className="space-y-5 overflow-y-auto p-4 sm:p-6">
 
       {loading && <p role="status" className="text-sm text-[#6b6b6b]">Cargando detalle...</p>}
       {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
@@ -248,9 +253,9 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
         {(detail.comprobantes.length > 0 || (detail.paid && detail.canConfirm)) && <section className="space-y-2 rounded-lg border border-[#e5e5e5] p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-[#111111]"><FaReceipt aria-hidden="true" /> Comprobantes recibidos</h3>
           <p className="text-xs text-[#6b6b6b]">Transferencias que llegaron a pagos@cafecabra.cl y calzan con esta inscripción por correo o monto. Revisa el monto, el banco y la cuenta de destino antes de asociar.</p>
-          {!detail.comprobantes.length && <p className={NOTA}>Aún no se recibió ningún comprobante que calce con esta inscripción. Puedes confirmar el pago manualmente si lo validaste por otra vía.</p>}
-          {detail.comprobantes.length > 0 && <ul className="divide-y divide-[#f0efec]">
-            {detail.comprobantes.map(comprobante => <li key={comprobante.id} className="space-y-2 py-3 text-sm">
+          {!comprobantesVisibles.length && <p className={NOTA}>Aún no se recibió ningún comprobante que calce con esta inscripción. Puedes confirmar el pago manualmente si lo validaste por otra vía.</p>}
+          {comprobantesVisibles.length > 0 && <ul className="divide-y divide-[#f0efec]">
+            {comprobantesVisibles.map(comprobante => <li key={comprobante.id} className="space-y-2 py-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium text-[#111111]">{comprobante.monto != null ? formatMonto(Math.round(comprobante.monto)) : 'Monto no detectado'}</span>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${comprobante.estado === 'CONCILIADO' ? 'bg-[#e7f4ea] text-[#1a7f37]' : 'bg-[#fdf3c9] text-[#7a6200]'}`}>{comprobante.estado === 'CONCILIADO' ? 'Conciliado' : 'Pendiente'}</span>
@@ -337,6 +342,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
 
         {!detail.canConfirm && !detail.canCancel && !detail.decision && <p className={NOTA}>Esta inscripción ya está confirmada, cancelada o vencida. No se puede confirmar un pago para una reserva expirada.</p>}
       </div>}
+      </div>
     </div>
   </dialog>;
 }

@@ -64,10 +64,10 @@ img{display:block;width:100%;object-fit:cover}
 .footer-links a:hover{color:var(--accent);text-decoration:underline}
 .footer-bottom{border-top:1px solid #ffffff20;padding-block:18px;font-size:10px;color:#c7c7c7}
 
-.course-dialog{margin:auto;border:0;padding:0;border-radius:8px;max-width:520px;width:calc(100% - 32px);max-height:calc(100dvh - 40px);background:var(--paper);color:var(--ink);box-shadow:0 20px 80px #0004}
+.course-dialog{margin:auto;border:0;padding:0;border-radius:8px;max-width:520px;width:calc(100% - 32px);max-height:calc(100dvh - 40px);background:var(--paper);color:var(--ink);box-shadow:0 20px 80px #0004;position:relative;overflow:hidden}
 .course-dialog::backdrop{background:#0009}
-.dialog-content{padding:38px;position:relative}
-.dialog-close{position:absolute;right:16px;top:10px;border:0;background:transparent;font-size:30px;min-width:40px;min-height:40px}
+.dialog-content{padding:38px;overflow-y:auto;max-height:calc(100dvh - 40px)}
+.dialog-close{position:absolute;right:16px;top:10px;z-index:2;border:0;background:var(--paper);border-radius:999px;font-size:30px;min-width:40px;min-height:40px}
 .dialog-content h2{font-size:29px;font-weight:700;margin:0 0 20px;letter-spacing:-.8px}
 .dialog-content p,.dialog-content li{font-size:14px;line-height:1.7}
 .dialog-content h3{font-size:15px;font-weight:700;margin:24px 0 12px}
