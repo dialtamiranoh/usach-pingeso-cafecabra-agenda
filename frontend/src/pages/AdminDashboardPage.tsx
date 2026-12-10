@@ -50,6 +50,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
   const [active, setActive] = useState('panel');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inscritosVersion, setInscritosVersion] = useState(0);
+  const [certificadosVersion, setCertificadosVersion] = useState(0);
   const { data, loading, error, retry } = useAdminPanel();
 
     // Campanita y tiempo real.
@@ -79,6 +80,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
     // Cualquier evento refresca los datos del panel en vivo.
     retry();
     setInscritosVersion(value => value + 1);
+    setCertificadosVersion(value => value + 1);
     if (evento.tipo === 'RESERVA_NUEVA') {
       const texto = `Nueva inscripción${evento.detalle ? `: ${evento.detalle}` : ''}${evento.titulo ? ` en ${evento.titulo}` : ''}`;
       setNotis(prev => [{ id: evento.ts, texto, ts: evento.ts }, ...prev].slice(0, 20));
@@ -230,7 +232,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
         </header>
 
         <main className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
-          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : active === 'certificados' ? <AdminCertificates /> : <>
+          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : active === 'certificados' ? <AdminCertificates refreshKey={certificadosVersion} /> : <>
           {loading && <StatSkeleton />}
 
           {error && !loading && (

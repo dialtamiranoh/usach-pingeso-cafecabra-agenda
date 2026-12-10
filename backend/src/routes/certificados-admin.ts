@@ -12,6 +12,7 @@ import { obtenerPdf } from '../services/certificado-archivo';
 import { completarEmision, emitirTodo } from '../services/certificado-flujo';
 import { sendCertificateEmail, sendPendingCertificateEmails } from '../integrations/email/certificado';
 import { attendanceDetail, listAttendanceEditions, saveAttendance, saveReservaApproval, saveReservaAttendance } from '../services/asistencia';
+import { publicarEvento } from '../realtime/publish';
 
 export const certificadoAdminRoutes = new Hono<{ Bindings: AppBindings; Variables: { adminId: string } }>();
 
@@ -133,7 +134,9 @@ certificadoAdminRoutes.get('/admin/asistencia/ediciones', async c => c.json(awai
 certificadoAdminRoutes.get('/admin/asistencia/ediciones/:id', async c => c.json(await attendanceDetail(c.env.cafe_cabra_agenda_db, c.req.param('id'))));
 certificadoAdminRoutes.post('/admin/asistencia/ediciones/:id', async c => {
   const body = await jsonBody(c);
-  return c.json(await saveAttendance(c.env.cafe_cabra_agenda_db, c.req.param('id'), body.marcas, c.get('adminId')));
+  const detalle = await saveAttendance(c.env.cafe_cabra_agenda_db, c.req.param('id'), body.marcas, c.get('adminId'));
+  await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
+  return c.json(detalle);
 });
 // Asistencia de una sola inscripción (desde su detalle).
 certificadoAdminRoutes.post('/admin/aprobacion/reservas/:id', async c => {
@@ -141,6 +144,7 @@ certificadoAdminRoutes.post('/admin/aprobacion/reservas/:id', async c => {
   if (body.aprobo !== true && body.aprobo !== false && body.aprobo !== null) throw new CertificadoError('Solicitud inválida.', 400);
   const id = validId(c.req.param('id'), 'Inscripción inválida.');
   await saveReservaApproval(c.env.cafe_cabra_agenda_db, id, body.aprobo, c.get('adminId'));
+  await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
   return c.json((await infoReserva(c.env.cafe_cabra_agenda_db, id)).info);
 });
 certificadoAdminRoutes.post('/admin/asistencia/reservas/:id', async c => {
@@ -148,5 +152,6 @@ certificadoAdminRoutes.post('/admin/asistencia/reservas/:id', async c => {
   if (body.asistio !== true && body.asistio !== false && body.asistio !== null) throw new CertificadoError('Solicitud inválida.', 400);
   const id = validId(c.req.param('id'), 'Inscripción inválida.');
   await saveReservaAttendance(c.env.cafe_cabra_agenda_db, id, body.asistio, c.get('adminId'));
+  await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
   return c.json((await infoReserva(c.env.cafe_cabra_agenda_db, id)).info);
 });

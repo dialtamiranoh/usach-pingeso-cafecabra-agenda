@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowsRotate, FaCertificate, FaDownload, FaArrowUpRightFromSquare, FaCircleCheck, FaCircleXmark, FaTriangleExclamation, FaPaperPlane } from 'react-icons/fa6';
+import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaCertificate, FaDownload, FaArrowUpRightFromSquare, FaCircleCheck, FaCircleXmark, FaTriangleExclamation, FaPaperPlane } from 'react-icons/fa6';
 import type { AdminCertificate, AdminCertificateList, CertificateVerification } from '@cafecabra/shared';
 import { TableSkeleton } from '../../components/Skeleton';
 
@@ -23,13 +23,13 @@ const RESULTADOS: Record<CertificateVerification['result'], { titulo: string; de
   FORMATO_INVALIDO: { titulo: 'Número con formato inválido', detalle: 'Debe verse así: CC20261207K7Q2M9.', clase: 'border-[#ecd98f] bg-[#fdf3c9] text-[#7a6200]', Icon: FaTriangleExclamation },
 };
 
-export function AdminCertificates() {
-  return <CertificatesTab />;
+export function AdminCertificates({ refreshKey }: { refreshKey: number }) {
+  return <CertificatesTab refreshKey={refreshKey} />;
 }
 
 const EMAIL_LABEL = { PENDIENTE: 'Sin enviar', ENVIANDO: 'Enviando', ENVIADO: 'Enviado', ERROR: 'Error' } as const;
 
-function CertificatesTab() {
+function CertificatesTab({ refreshKey }: { refreshKey: number }) {
   const [data, setData] = useState<AdminCertificateList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,7 +59,7 @@ function CertificatesTab() {
       .catch(error => { if (!controller.signal.aborted) setError(error.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [query, page, revision]);
+  }, [query, page, revision, refreshKey]);
 
   // Busca mientras se escribe (con una pequeña espera para no consultar en cada tecla).
   useEffect(() => {
@@ -111,10 +111,6 @@ function CertificatesTab() {
   const result = verification ? RESULTADOS[verification.result] : null;
 
   return <section aria-label="Certificados" className="space-y-6">
-    <div className="flex flex-wrap items-start justify-end gap-4">
-      <button type="button" className={BTN_UTIL} onClick={() => setRevision(value => value + 1)}><FaArrowsRotate aria-hidden="true" /> Actualizar</button>
-    </div>
-
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e5e5e5] bg-white p-4 text-sm">
       {/* El envío automático por correo existe en el servidor pero está apagado: solo el administrador envía, con los botones. */}
       <p className="text-[#111111]">Correos enviados: <strong>{data ? `${data.emailsSent} de ${data.emailsTotal}` : '—'}</strong></p>

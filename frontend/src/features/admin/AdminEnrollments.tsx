@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowsRotate, FaArrowLeftLong, FaReceipt } from 'react-icons/fa6';
+import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowLeftLong, FaReceipt } from 'react-icons/fa6';
 import type { AdminEnrollmentDetail, AdminEnrollmentList, ReservationStatus } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { formatSessionDate } from '../booking/booking-data';
@@ -59,10 +59,6 @@ function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChan
   }, [status, query, page, revision, refreshKey]);
 
   return <section aria-label="Inscritos" className="space-y-6">
-    <div className="flex flex-wrap items-start justify-end gap-4">
-      <button type="button" className={BTN_UTIL} onClick={() => setRevision(value => value + 1)}><FaArrowsRotate aria-hidden="true" /> Actualizar</button>
-    </div>
-
     <form className="flex flex-wrap items-end gap-3 rounded-lg border border-[#e5e5e5] bg-white p-4" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(search.trim()); }}>
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
         <span className="font-medium text-[#111111]">Estado</span>
