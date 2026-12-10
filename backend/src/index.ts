@@ -42,6 +42,39 @@ app.on(['GET', 'POST'], '/api/auth/*', async c => {
   if (!c.env.BETTER_AUTH_SECRET) return c.json({ error: 'Autenticación no configurada' }, 503);
   return createAuth(c.env).handler(c.req.raw);
 });
+
+// Recuperación de contraseña tolerante al correo: el admin puede escribir su correo de login o el
+// "Correo del administrador" configurado; ambos se resuelven al usuario de login antes de disparar
+// el reset de Better Auth. Responde siempre ok para no revelar si un correo existe.
+app.post('/api/admin/recuperar', async c => {
+  if (!c.env.BETTER_AUTH_SECRET) return c.json({ error: 'Autenticación no configurada' }, 503);
+  let body: { email?: unknown; redirectTo?: unknown };
+  try { body = await c.req.json(); } catch { return c.json({ ok: true }); }
+  const correo = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const redirectTo = typeof body.redirectTo === 'string' ? body.redirectTo : '';
+  if (correo) {
+    const db = c.env.cafe_cabra_agenda_db;
+    let loginEmail: string | null = null;
+    const byLogin = await db.prepare('SELECT email FROM user WHERE lower(email)=? LIMIT 1').bind(correo).first<{ email: string }>();
+    if (byLogin) loginEmail = byLogin.email;
+    else {
+      const adminCfg = (await db.prepare("SELECT valor FROM configuracion WHERE clave='notificaciones:admin_email'").first<{ valor: string | null }>())?.valor?.trim().toLowerCase();
+      if (adminCfg && correo === adminCfg) {
+        const admin = await db.prepare('SELECT email FROM user WHERE activo=1 ORDER BY id LIMIT 1').first<{ email: string }>();
+        loginEmail = admin?.email ?? null;
+      }
+    }
+    if (loginEmail) {
+      const base = c.env.BETTER_AUTH_URL.replace(/\/$/, '');
+      const req = new Request(`${base}/api/auth/request-password-reset`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail, redirectTo }),
+      });
+      await createAuth(c.env).handler(req);
+    }
+  }
+  return c.json({ ok: true });
+});
 app.post('/api/email/pagos', async c => {
   if (!c.env.RESEND_API_KEY) return c.json({error:'Servicio de correo no configurado'},503);
   // Solo el Worker puente, que conoce el token compartido, puede postear aquí.
