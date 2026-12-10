@@ -29,7 +29,14 @@ export function createAuth(env: AppBindings, opts: { allowSignUp?: boolean } = {
           console.error("Falta RESEND_API_KEY: no se pudo enviar el correo de recuperación");
           return;
         }
-        await sendPasswordResetEmail(env.RESEND_API_KEY, user.email, url);
+        // El correo de login (user.email) puede ser solo un identificador sin buzón real, así que
+        // el enlace se envía al correo del administrador configurado en Configuración; si no está
+        // definido, se usa el de login como respaldo.
+        const cfg = await env.cafe_cabra_agenda_db
+          .prepare("SELECT valor FROM configuracion WHERE clave='notificaciones:admin_email'")
+          .first<{ valor: string | null }>();
+        const destino = (cfg?.valor ?? "").trim() || user.email;
+        await sendPasswordResetEmail(env.RESEND_API_KEY, destino, url);
       },
     },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
