@@ -5,10 +5,15 @@ import { useRealtime } from '../features/admin/useRealtime';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ConfiguracionPage } from './ConfiguracionPage';
 import { StatSkeleton } from '../components/Skeleton';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { obtenerNotificaciones, marcarNotificacionesLeidas } from '../features/admin/notificaciones';
 
-interface Notificacion { id: number; texto: string; ts: number; }
+interface Notificacion { id: number; tipo: string; texto: string; ts: number; }
+
+// Cada notificación lleva a la vista donde se resuelve el cambio: los certificados a su pestaña y el resto (pagos, comprobantes, reservas, cupos) a Inscritos.
+function destinoNotificacion(tipo: string): string {
+  return tipo === 'CERTIFICADOS_EMITIDOS' ? 'certificados' : 'inscritos';
+}
 
 import { Link } from 'react-router-dom';
 import type { ChartConfiguration } from 'chart.js/auto';
@@ -58,11 +63,22 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
   const [noLeidas, setNoLeidas] = useState(0);
   const [campanitaAbierta, setCampanitaAbierta] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const campanitaRef = useRef<HTMLDivElement>(null);
+
+  // Cierra el panel de notificaciones al hacer clic fuera de la campanita.
+  useEffect(() => {
+    if (!campanitaAbierta) return;
+    function alClicFuera(evento: MouseEvent) {
+      if (campanitaRef.current && !campanitaRef.current.contains(evento.target as Node)) setCampanitaAbierta(false);
+    }
+    document.addEventListener('mousedown', alClicFuera);
+    return () => document.removeEventListener('mousedown', alClicFuera);
+  }, [campanitaAbierta]);
 
   // Al entrar, recupera el historial persistido para mostrar lo ocurrido mientras no había sesión.
   useEffect(() => {
     obtenerNotificaciones().then(({ items, noLeidas }) => {
-      setNotis(items.map(n => ({ id: n.id, texto: n.texto, ts: n.creadaEn })));
+      setNotis(items.map(n => ({ id: n.id, tipo: n.tipo, texto: n.texto, ts: n.creadaEn })));
       setNoLeidas(noLeidas);
     });
   }, []);
@@ -83,7 +99,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
     setCertificadosVersion(value => value + 1);
     if (evento.tipo === 'RESERVA_NUEVA') {
       const texto = `Nueva inscripción${evento.detalle ? `: ${evento.detalle}` : ''}${evento.titulo ? ` en ${evento.titulo}` : ''}`;
-      setNotis(prev => [{ id: evento.ts, texto, ts: evento.ts }, ...prev].slice(0, 20));
+            setNotis(prev => [{ id: evento.ts, tipo: 'RESERVA_NUEVA', texto, ts: evento.ts }, ...prev].slice(0, 20));
       setNoLeidas(n => n + 1);
       setToast(texto);
       window.setTimeout(() => setToast(null), 5000);
@@ -193,7 +209,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
           </div>
           <div className="flex items-center gap-3">
             {/* Campanita */}
-            <div className="relative">
+            <div className="relative" ref={campanitaRef}>
               <button
                 type="button"
                 onClick={alternarCampanita}
