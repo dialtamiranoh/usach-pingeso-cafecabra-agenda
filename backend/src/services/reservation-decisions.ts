@@ -78,9 +78,6 @@ export async function enrollmentDetail(db: D1Database, id: number): Promise<Admi
     dates: selectedEdition?.dates ?? [], dateMode: selectedEdition && selectedEdition.dates.length > 1 ? 'CONJUNTAS' : 'INDEPENDIENTES', editionOptions, needsEdition: !selectedEdition, decision, notification, comprobantes };
 }
 
-// Asociación manual de un comprobante recibido a una inscripción (RN-21): vincula el pago,
-// lo marca CONCILIADO y confirma la reserva en un paso. La confirmación reutiliza decideReservation,
-// por lo que hereda sus validaciones de vigencia e idempotencia; el vínculo se guarda solo si confirma.
 export async function asociarComprobante(db: D1Database, reservaId: number, pagoId: number, actor: string, input: DecisionInput) {
   const pago = await db.prepare('SELECT reserva_id AS reservaId FROM notificaciones_pago WHERE id=?').bind(pagoId).first<{ reservaId: number | null }>();
   if (!pago) throw new DecisionError('El comprobante no existe.', 404);
@@ -89,6 +86,23 @@ export async function asociarComprobante(db: D1Database, reservaId: number, pago
   await db.prepare(`UPDATE notificaciones_pago SET reserva_id=?,estado='CONCILIADO',actualizado_por=?,actualizado_en=unixepoch()
     WHERE id=? AND (reserva_id IS NULL OR reserva_id=?)`).bind(reservaId, actor, pagoId, reservaId).run();
   return result;
+}
+
+// Deshace la conciliación de una inscripción confirmada (automática o manual): la devuelve a
+// RESERVADO con un nuevo plazo de pago y suelta los comprobantes vinculados (vuelven a PENDIENTE
+// y sin reserva, para reasociarlos bien). Sirve para corregir errores de conciliación.
+export async function revertirConciliacion(db: D1Database, reservaId: number, actor: string): Promise<{ changed: boolean; detail: AdminEnrollmentDetail }> {
+  const reserva = await db.prepare('SELECT estado FROM reservas WHERE id=?').bind(reservaId).first<{ estado: string }>();
+  if (!reserva) throw new DecisionError('La inscripción no existe.', 404);
+  if (reserva.estado !== 'CONFIRMADO') throw new DecisionError('Solo se puede deshacer una inscripción confirmada.');
+  const upd = await db.prepare(`UPDATE reservas
+    SET estado='RESERVADO', origen_confirmacion=NULL, confirmado_en=NULL,
+      expira_en=unixepoch() + COALESCE((SELECT CAST(valor AS INTEGER) FROM configuracion WHERE clave='pago:plazo_horas'), 12) * 3600,
+      actualizado_en=unixepoch()
+    WHERE id=? AND estado='CONFIRMADO'`).bind(reservaId).run();
+  if ((upd.meta?.changes ?? 0) !== 1) throw new DecisionError('La inscripción ya no estaba confirmada. Actualiza el detalle.');
+  await db.prepare(`UPDATE notificaciones_pago SET estado='PENDIENTE', reserva_id=NULL, actualizado_por=?, actualizado_en=unixepoch() WHERE reserva_id=?`).bind(actor, reservaId).run();
+  return { changed: true, detail: await enrollmentDetail(db, reservaId) };
 }
 
 export interface DecisionInput { requestId: string; action: 'CONFIRMAR' | 'CANCELAR'; reason: string; paymentVerified: boolean }

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppBindings } from '../config/bindings';
 import { getAdminSession } from './admin';
-import { DecisionError, decideReservation, assignReservationEdition, asociarComprobante, enrollmentDetail, listEnrollments, type DecisionInput } from '../services/reservation-decisions';
+import { DecisionError, decideReservation, assignReservationEdition, asociarComprobante, revertirConciliacion, enrollmentDetail, listEnrollments, type DecisionInput } from '../services/reservation-decisions';
 import { sendDecisionNotification } from '../integrations/email/reservation-decision';
 import { publicarEvento } from '../realtime/publish';
 import { crearNotificacionD1 } from '../services/notificaciones';
@@ -52,6 +52,7 @@ adminEnrollmentRoutes.get('/admin/inscritos/comprobante/:pagoId', async c => {
   headers.set('Content-Disposition', 'inline');
   return new Response(objeto.body, { headers });
 });
+
 adminEnrollmentRoutes.post('/admin/inscritos/:id/comprobante', async c => {
   checkJson(c.req.header('content-type'));
   if (c.req.header('origin') && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(value => value.trim()).includes(c.req.header('origin')!)) return c.json({ error: 'Origen no autorizado.' }, 403);
@@ -68,6 +69,26 @@ adminEnrollmentRoutes.post('/admin/inscritos/:id/comprobante', async c => {
   }
   if (result.detail.notification) await sendDecisionNotification(c.env.cafe_cabra_agenda_db, result.detail.notification.id, c.env.RESEND_API_KEY);
   return c.json(await enrollmentDetail(c.env.cafe_cabra_agenda_db, id));
+});
+
+// Deshacer la conciliación: devuelve la inscripción a pendiente de pago y suelta el comprobante.
+adminEnrollmentRoutes.post('/admin/inscritos/:id/revertir', async c => {
+  checkJson(c.req.header('content-type'));
+  if (c.req.header('origin') && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(value => value.trim()).includes(c.req.header('origin')!)) return c.json({ error: 'Origen no autorizado.' }, 403);
+  const id = validId(c.req.param('id'));
+  const result = await revertirConciliacion(c.env.cafe_cabra_agenda_db, id, c.get('adminId'));
+  if (result.changed) await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
+  return c.json(result.detail);
+});
+
+// Deshacer la conciliación: devuelve la inscripción a pendiente de pago y suelta el comprobante.
+adminEnrollmentRoutes.post('/admin/inscritos/:id/revertir', async c => {
+  checkJson(c.req.header('content-type'));
+  if (c.req.header('origin') && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(value => value.trim()).includes(c.req.header('origin')!)) return c.json({ error: 'Origen no autorizado.' }, 403);
+  const id = validId(c.req.param('id'));
+  const result = await revertirConciliacion(c.env.cafe_cabra_agenda_db, id, c.get('adminId'));
+  if (result.changed) await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
+  return c.json(result.detail);
 });
 
 adminEnrollmentRoutes.post('/admin/inscritos/:id/edicion', async c => {

@@ -135,6 +135,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
   const [linkId, setLinkId] = useState<number | null>(null);
   const [linkVerified, setLinkVerified] = useState(false);
   const linkRequestId = useRef(crypto.randomUUID());
+  const [revirtiendo, setRevirtiendo] = useState(false);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -197,6 +198,18 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
     } catch (error) {
       setError(error instanceof Error ? error.message : 'No pudimos asociar el comprobante.');
       try { const current = await api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}`); setDetail(current); if (!current.canConfirm) { setLinkId(null); onChanged(); } } catch { /* Conserva la solicitud para reintentar con el mismo identificador. */ }
+    } finally { busy.current = false; setPending(false); }
+  }
+    async function revertir(event: FormEvent) {
+    event.preventDefault();
+    if (busy.current) return;
+    busy.current = true; setPending(true); setError(''); setMessage('');
+    try {
+      const updated = await api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}/revertir`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(20000) });
+      setDetail(updated); setRevirtiendo(false); setMessage('Conciliación deshecha: la inscripción volvió a pendiente de pago y el comprobante quedó sin asociar.'); onChanged();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'No pudimos deshacer la conciliación.');
+      try { const current = await api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}`); setDetail(current); } catch { /* se reintenta con el detalle actual */ }
     } finally { busy.current = false; setPending(false); }
   }
 
@@ -324,6 +337,19 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
           {detail.canConfirm && <ActionButton variant="confirmarPago" label="Confirmar pago" onClick={() => choose('CONFIRMAR')} />}
           {detail.canCancel && <ActionButton variant="cancelar" label="Cancelar reserva" onClick={() => choose('CANCELAR')} />}
         </div>}
+
+        {!action && detail.status === 'CONFIRMADO' && !revirtiendo && <div>
+          <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
+        </div>}
+
+        {revirtiendo && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-4" onSubmit={revertir}>
+          <h3 className="text-sm font-semibold text-[#111111]">Deshacer conciliación</h3>
+          <p className={NOTA}>La inscripción volverá a pendiente de pago (con un nuevo plazo) y el comprobante asociado quedará sin asociar para corregirlo. Úsalo solo para arreglar un pago conciliado por error.</p>
+          <div className="flex flex-wrap gap-2">
+            <ActionButton variant="cancelar" label={pending ? 'Procesando...' : 'Sí, deshacer conciliación'} type="submit" disabled={pending} />
+            <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setRevirtiendo(false)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+          </div>
+        </form>}
 
         {action && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-4" onSubmit={submit}>
           <h3 className="text-sm font-semibold text-[#111111]">{action === 'CONFIRMAR' ? 'Confirmar pago recibido' : 'Cancelar reserva'}</h3>
