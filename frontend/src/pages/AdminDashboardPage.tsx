@@ -73,17 +73,6 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
     document.addEventListener('mousedown', alClicFuera);
     return () => document.removeEventListener('mousedown', alClicFuera);
   }, [campanitaAbierta]);
-  const campanitaRef = useRef<HTMLDivElement>(null);
-
-  // Cierra el panel de notificaciones al hacer clic fuera de la campanita.
-  useEffect(() => {
-    if (!campanitaAbierta) return;
-    function alClicFuera(evento: MouseEvent) {
-      if (campanitaRef.current && !campanitaRef.current.contains(evento.target as Node)) setCampanitaAbierta(false);
-    }
-    document.addEventListener('mousedown', alClicFuera);
-    return () => document.removeEventListener('mousedown', alClicFuera);
-  }, [campanitaAbierta]);
 
   // Al entrar, recupera el historial persistido para mostrar lo ocurrido mientras no había sesión.
   useEffect(() => {
