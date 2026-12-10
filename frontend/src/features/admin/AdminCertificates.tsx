@@ -233,7 +233,7 @@ function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCert
         <div><dt className="text-[#6b6b6b]">Curso</dt><dd className="text-[#111111]">{cert.course}</dd></div>
         <div><dt className="text-[#6b6b6b]">Fecha del curso</dt><dd className="text-[#111111]">{cert.dateText}</dd></div>
         <div><dt className="text-[#6b6b6b]">Emitido</dt><dd className="text-[#111111]">{dateTime(cert.issuedAt)}</dd></div>
-        <div><dt className="text-[#6b6b6b]">Correo</dt><dd className="text-[#111111]">{EMAIL_LABEL[cert.emailStatus]}{cert.emailSentAt ? ` • ${dateTime(cert.emailSentAt)}` : ''}{cert.email ? ` • ${cert.email}` : ''}</dd></div>
+                <div><dt className="text-[#6b6b6b]">Correo</dt><dd className="text-[#111111]">{EMAIL_LABEL[cert.emailStatus]}{cert.emailSentAt ? ` - ${dateTime(cert.emailSentAt)}` : ''}{cert.email ? ` - ${cert.email}` : ''}</dd></div>
       </dl>
 
       <div className="space-y-2">

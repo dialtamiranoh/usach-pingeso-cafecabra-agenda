@@ -42,7 +42,7 @@ export function layout(body: string): string {
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.10);">
 <tr><td style="background:#111111;padding:32px 40px;text-align:center;"><img src="${LOGO}" alt="Café Cabra Escuela" width="200" style="height:auto;display:block;margin:0 auto;border:0;"></td></tr>
 <tr><td style="padding:40px 40px 32px;">${body}</td></tr>
-<tr><td style="background:#111111;padding:20px 40px;text-align:center;"><p style="font-size:11px;color:#777777;margin:0;"><a href="https://cafecabra.cl" style="color:#aaaaaa;text-decoration:none;">cafecabra.cl</a><span style="color:#444444;margin:0 8px;">•</span><a href="https://www.instagram.com/cafecabra/" style="color:#aaaaaa;text-decoration:none;">@cafecabra</a></p></td></tr>
+<tr><td style="background:#111111;padding:20px 40px;text-align:center;"><p style="font-size:11px;color:#777777;margin:0;"><a href="https://cafecabra.cl" style="color:#aaaaaa;text-decoration:none;">cafecabra.cl</a><span style="color:#444444;margin:0 8px;">-</span><a href="https://www.instagram.com/cafecabra/" style="color:#aaaaaa;text-decoration:none;">@cafecabra</a></p></td></tr>
 </table></td></tr></table>
 </body>
 </html>`;

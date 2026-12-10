@@ -95,8 +95,8 @@ function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChan
               <td className="text-[#111111]">
                 {item.event}
                 {item.editionId
-                  ? item.dates.map(day => <p key={day.date} className="text-xs text-[#6b6b6b]">{formatSessionDate(day.date)} • {day.schedule ?? 'Horario por confirmar'}</p>)
-                  : <p className="text-xs text-[#6b6b6b]">Fecha pendiente de asignación</p>}
+                ? item.dates.map(day => <p key={day.date} className="text-xs text-[#6b6b6b]">{formatSessionDate(day.date)} - {day.schedule ?? 'Horario por confirmar'}</p>)
+                : <p className="text-xs text-[#6b6b6b]">Fecha pendiente de asignación</p>}
               </td>
               <td><EstadoBadge estado={item.status} label={LABELS[item.status]} /></td>
               <td className="whitespace-nowrap text-[#111111]">{item.paid ? formatMonto(item.amount) : 'Gratuita'}</td>
@@ -243,7 +243,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
               <Dato termino="Monto esperado">{detail.paid ? formatMonto(detail.amount) : 'Inscripción gratuita'}</Dato>
               <Dato termino="Plazo de pago">{detail.paid ? dateTime(detail.expiresAt) : 'No aplica'}</Dato>
               <Dato termino="RUT declarado">{detail.payerRut || 'No informado'}</Dato>
-              <Dato termino="Banco / tipo de cuenta">{[detail.bank, detail.accountType].filter(Boolean).join(' • ') || 'No aplica'}</Dato>
+              <Dato termino="Banco / tipo de cuenta">{[detail.bank, detail.accountType].filter(Boolean).join(' - ') || 'No aplica'}</Dato>
               <Dato termino="Cuenta de origen (últimos cuatro dígitos)">{detail.accountSuffix ? `•••• ${detail.accountSuffix.slice(-4)}` : 'No informado'}</Dato>
             </dl>
             {detail.paid && !detail.amountRecorded && <p className={NOTA}>Reserva anterior: no se guardó el precio original. Este monto corresponde al precio actual de la actividad; revísalo antes de confirmar.</p>}
@@ -283,7 +283,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
         
         {!!detail.dates.length && <section className="space-y-1">
           <h3 className="text-sm font-semibold text-[#111111]">{detail.dates.length > 1 ? 'Jornadas de esta inscripción' : 'Fecha de esta inscripción'}</h3>
-          {detail.dates.map(day => <p key={day.date} className="text-sm text-[#111111]">{formatSessionDate(day.date)} • {day.schedule ?? 'Horario por confirmar'}</p>)}
+            {detail.dates.map(day => <p key={day.date} className="text-sm text-[#111111]">{formatSessionDate(day.date)} - {day.schedule ?? 'Horario por confirmar'}</p>)}
         </section>}
 
         {detail.needsEdition && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-4" onSubmit={assignEdition}>
@@ -293,7 +293,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
             <span className="font-medium text-[#111111]">Edición elegida</span>
             <select required className={CAMPO} value={editionChoice} disabled={pending} onChange={event => setEditionChoice(event.target.value)}>
               <option value="">Selecciona la fecha verificada</option>
-              {detail.editionOptions.map(edition => <option key={edition.id} value={edition.id}>{edition.dates.map(day => `${formatSessionDate(day.date)} • ${day.schedule ?? 'Horario por confirmar'}`).join(' + ')}</option>)}
+                {detail.editionOptions.map(edition => <option key={edition.id} value={edition.id}>{edition.dates.map(day => `${formatSessionDate(day.date)} - ${day.schedule ?? 'Horario por confirmar'}`).join(' + ')}</option>)}
             </select>
           </label>
           <ActionButton variant="guardar" label="Asignar edición" type="submit" loading={pending} disabled={!editionChoice} />
@@ -308,7 +308,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
 
         {detail.decision && <section className="space-y-1">
           <h3 className="text-sm font-semibold text-[#111111]">Decisión registrada</h3>
-          <p className="text-sm text-[#111111]">{detail.decision.action === 'CONFIRMAR' ? 'Pago confirmado manualmente' : 'Reserva cancelada'} • {dateTime(detail.decision.date)}</p>
+                    <p className="text-sm text-[#111111]">{detail.decision.action === 'CONFIRMAR' ? 'Pago confirmado manualmente' : 'Reserva cancelada'} - {dateTime(detail.decision.date)}</p>
           {detail.decision.reason && <p className="whitespace-pre-wrap text-sm text-[#111111]">Motivo: {detail.decision.reason}</p>}
         </section>}
 

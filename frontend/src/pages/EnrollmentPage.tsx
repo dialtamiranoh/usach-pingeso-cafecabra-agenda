@@ -145,8 +145,8 @@ export function EnrollmentPage({ course, session, draft, onChange, step }: {
         <div className="dialog-content">
           <p className="eyebrow">REVISIÓN DE INSCRIPCIÓN</p><h2 id="review-title">Revisa tus datos</h2>
           <p>{course.title}</p>
-          {session.days.map(day => <p key={`${day.date}-${day.startTime}`}>{formatSessionDate(day.date)} • {day.startTime} – {day.endTime}</p>)}
-          <dl className="review-data">
+                    {session.days.map(day => <p key={`${day.date}-${day.startTime}`}>{formatSessionDate(day.date)} - {day.startTime} – {day.endTime}</p>)}
+            <dl className="review-data">
             <div><dt>Nombre</dt><dd>{draft.name}</dd></div><div><dt>Correo</dt><dd>{draft.email}</dd></div><div><dt>Teléfono</dt><dd>{draft.phone}</dd></div>
             {draft.instagram.trim() && <div><dt>Instagram</dt><dd>@{draft.instagram.trim().replace(/^@/, '')}</dd></div>}
             {hasDietaryFields && <>
