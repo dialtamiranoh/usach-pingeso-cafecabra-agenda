@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { AdminEnrollments } from '../features/admin/AdminEnrollments';
 import { AdminCertificates } from '../features/admin/AdminCertificates';
+import { AdminPagos } from '../features/admin/AdminPagos';
 import { useRealtime } from '../features/admin/useRealtime';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ConfiguracionPage } from './ConfiguracionPage';
@@ -55,6 +56,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inscritosVersion, setInscritosVersion] = useState(0);
   const [certificadosVersion, setCertificadosVersion] = useState(0);
+  const [pagosVersion, setPagosVersion] = useState(0);
   const { data, loading, error, retry } = useAdminPanel();
 
     // Campanita y tiempo real.
@@ -96,6 +98,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
     retry();
     setInscritosVersion(value => value + 1);
     setCertificadosVersion(value => value + 1);
+    setPagosVersion(value => value + 1);
     if (evento.tipo === 'RESERVA_NUEVA') {
       const texto = `Nueva inscripción${evento.detalle ? `: ${evento.detalle}` : ''}${evento.titulo ? ` en ${evento.titulo}` : ''}`;
                   setNotis(prev => [{ id: evento.ts, tipo: 'RESERVA_NUEVA', texto, ts: evento.ts }, ...prev].slice(0, 10));
@@ -249,7 +252,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
         </header>
 
         <main className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
-          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : active === 'certificados' ? <AdminCertificates refreshKey={certificadosVersion} /> : <>
+          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : active === 'certificados' ? <AdminCertificates refreshKey={certificadosVersion} /> : active === 'pagos' ? <AdminPagos refreshKey={pagosVersion} /> : <>
           {loading && <StatSkeleton />}
 
           {error && !loading && (

@@ -46,6 +46,24 @@ export interface AdminEnrollmentDetail extends AdminEnrollment {
   notification: { id: string; status: 'PENDIENTE' | 'ENVIANDO' | 'ENVIADO' | 'ERROR'; attempts: number; subject: string; message: string; sentAt: number | null } | null;
   comprobantes: PagoComprobante[];
 }
+export interface AdminPago {
+  id: number;
+  estado: 'PENDIENTE' | 'CONCILIADO';
+  monto: number | null;
+  bancoOrigen: string | null;
+  cuentaOrigen: string | null;
+  cuentaDestino: string | null;
+  transaccion: string | null;
+  remitente: string | null;
+  asunto: string | null;
+  recibidoEn: number;
+  reservaId: number | null;
+  reservaCodigo: string | null;
+  reservaAttendee: string | null;
+  reservaEvento: string | null;
+  comprobanteUrl: string | null;
+}
+export interface AdminPagoList { items: AdminPago[] }
 export interface AdminEnrollmentList { items: AdminEnrollment[]; total: number; page: number; pageSize: number }
 
 
