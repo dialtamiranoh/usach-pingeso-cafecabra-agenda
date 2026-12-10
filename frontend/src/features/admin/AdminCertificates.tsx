@@ -110,12 +110,8 @@ function CertificatesTab() {
 
   const result = verification ? RESULTADOS[verification.result] : null;
 
-  return <section aria-labelledby="certificados-title" className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h2 id="certificados-title" className="text-lg font-semibold text-[#111111]">Certificados</h2>
-        <p className="text-sm text-[#6b6b6b]">Se emiten al terminar el curso, solo a quienes asistieron (la asistencia se marca en Inscritos). Aquí puedes verlos, descargarlos y comprobar su validez.</p>
-      </div>
+  return <section aria-label="Certificados" className="space-y-6">
+    <div className="flex flex-wrap items-start justify-end gap-4">
       <button type="button" className={BTN_UTIL} onClick={() => setRevision(value => value + 1)}><FaArrowsRotate aria-hidden="true" /> Actualizar</button>
     </div>
 

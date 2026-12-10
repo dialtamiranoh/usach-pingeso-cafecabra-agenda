@@ -83,11 +83,6 @@ export function MantenedoresPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-lg font-semibold text-[#111111]">Mantenedores</h1>
-        <p className="text-sm text-[#6b6b6b]">Administra los catálogos y la biblioteca de imágenes para tus cursos y eventos.</p>
-      </div>
-
       <div className="flex flex-wrap gap-2 border-b border-[#e5e5e5]">
         {MANTENEDORES.map(m => (
           <button

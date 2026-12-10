@@ -58,12 +58,8 @@ function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChan
     return () => controller.abort();
   }, [status, query, page, revision, refreshKey]);
 
-  return <section aria-labelledby="inscritos-title" className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h2 id="inscritos-title" className="text-lg font-semibold text-[#111111]">Inscritos</h2>
-        <p className="text-sm text-[#6b6b6b]">Revisa las inscripciones y valida los pagos recibidos.</p>
-      </div>
+  return <section aria-label="Inscritos" className="space-y-6">
+    <div className="flex flex-wrap items-start justify-end gap-4">
       <button type="button" className={BTN_UTIL} onClick={() => setRevision(value => value + 1)}><FaArrowsRotate aria-hidden="true" /> Actualizar</button>
     </div>
 

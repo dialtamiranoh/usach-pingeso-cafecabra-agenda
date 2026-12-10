@@ -311,11 +311,6 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-lg font-semibold text-[#111111]">Eventos</h1>
-        <p className="text-sm text-[#6b6b6b]">Cursos y catas del sistema. Un evento nuevo queda abierto y publicado en el catálogo, salvo que se guarde como borrador.</p>
-      </div>
-
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-medium text-[#111111]">Listado</h2>
         <ActionButton variant="crear" label="Nuevo evento" onClick={abrirNuevo} />

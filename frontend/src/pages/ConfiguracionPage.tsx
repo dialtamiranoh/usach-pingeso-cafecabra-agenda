@@ -49,11 +49,7 @@ export function ConfiguracionPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-[#111111]">Configuración</h1>
-          <p className="text-sm text-[#6b6b6b]">Parámetros de negocio editables sin tocar código.</p>
-        </div>
+      <div className="flex flex-wrap items-start justify-end gap-4">
         {entorno && <EstadoBadge estado={esProd ? 'Producción' : 'Desarrollo'} tono={esProd ? 'peligro' : 'info'} />}
       </div>
 
