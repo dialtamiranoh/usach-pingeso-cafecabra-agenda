@@ -1,6 +1,6 @@
 export interface LibraryImage {
   id: string; nombre: string; url: string; peso: number; ancho: number; alto: number;
-  estado: 'ACTIVA' | 'ELIMINANDO'; usos: { id: number; nombre: string }[];
+  estado: 'ACTIVA' | 'ELIMINANDO'; usos: { id: number; nombre: string }[]; enGaleria?: boolean;
 }
 export interface ImageList { items: LibraryImage[]; total: number; page: number; pageSize: number }
 export async function listImages(page = 1, query = '', signal?: AbortSignal): Promise<ImageList> {

@@ -353,7 +353,13 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
             </div>
             <div className="md:col-span-2">
               <label className={CLASE_LABEL} htmlFor="evento-descripcion">Descripción <span className="text-[#9a9a9a]">(opcional)</span></label>
-              <textarea id="evento-descripcion" rows={3} value={form.descripcion} onChange={e => actualizar('descripcion', e.target.value)} className={CLASE_INPUT} />
+              <textarea id="evento-descripcion" rows={6} value={form.descripcion} onChange={e => actualizar('descripcion', e.target.value)} className={CLASE_INPUT}
+                aria-describedby="evento-descripcion-ayuda" placeholder={'Una experiencia práctica para descubrir el café.\n\nDurante el curso aprenderás:\n• Técnicas de preparación\n• Análisis de aromas y sabores'} />
+              <div id="evento-descripcion-ayuda" className="mt-2 space-y-1 text-xs leading-relaxed text-[#6b6b6b]">
+                <p>La primera línea se mostrará también como resumen del curso. Usa saltos de línea para separar el contenido y una línea en blanco entre párrafos.</p>
+                <p>Para crear una lista, comienza cada elemento en una línea nueva con •, - o ✓. El formato se aplicará automáticamente en el detalle público.</p>
+                <p>Evita escribir fechas, horarios y cupos en la descripción; esa información se mostrará desde el calendario de disponibilidad.</p>
+              </div>
             </div>
             <div>
               <label className={CLASE_LABEL} htmlFor="evento-precio">Precio en pesos {exigePago ? '*' : form.tipoEventoId ? <span className="text-[#9a9a9a]">(0 si es gratuita, el pago no se exige antes de inscribirse)</span> : null}</label>
@@ -366,7 +372,9 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
             </div>
             <div className="md:col-span-2">
               <label className={CLASE_LABEL} htmlFor="evento-incluye">Qué incluye <span className="text-[#9a9a9a]">(opcional)</span></label>
-              <input id="evento-incluye" type="text" value={form.incluye} onChange={e => actualizar('incluye', e.target.value)} className={CLASE_INPUT} />
+              <textarea id="evento-incluye" rows={4} value={form.incluye} onChange={e => actualizar('incluye', e.target.value)} className={CLASE_INPUT}
+                aria-describedby="evento-incluye-ayuda" placeholder={'Materiales para las prácticas\nCoffee break\nMerch Café Cabra'} />
+              <p id="evento-incluye-ayuda" className="mt-2 text-xs leading-relaxed text-[#6b6b6b]">Escribe un elemento por línea o sepáralos con punto y coma (;). Cada elemento aparecerá en una lista dentro de “Tu experiencia incluye”. Para indicar el certificado, utiliza la casilla “Incluye certificado”.</p>
             </div>
             <label className="flex items-center gap-2 text-sm text-[#111111]">
               <input type="checkbox" checked={form.controlaCupo} onChange={e => actualizar('controlaCupo', e.target.checked)} />

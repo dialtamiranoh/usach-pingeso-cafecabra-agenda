@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ActionButton } from '../components/ActionButton';
 import { ImageLibrary } from '../features/admin/ImageLibrary';
+import { ExperienceGalleryAdmin } from '../features/admin/ExperienceGalleryAdmin';
 import { TableSkeleton } from '../components/Skeleton';
 
 import {
@@ -13,6 +14,7 @@ import {
 export function MantenedoresPage() {
   const [tipoActivo, setTipoActivo] = useState<TipoMantenedor>('ubicaciones');
   const [library, setLibrary] = useState(false);
+  const [gallery, setGallery] = useState(false);
   const def = MANTENEDORES.find(m => m.tipo === tipoActivo)!;
 
   const [registros, setRegistros] = useState<Registro[]>([]);
@@ -93,18 +95,19 @@ export function MantenedoresPage() {
           <button
             key={m.tipo}
             type="button"
-            onClick={() => { setLibrary(false); setTipoActivo(m.tipo); }}
+            onClick={() => { setGallery(false); setLibrary(false); setTipoActivo(m.tipo); }}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-              !library && tipoActivo === m.tipo ? 'border-[#e6bb08] text-[#111111]' : 'border-transparent text-[#6b6b6b] hover:text-[#111111]'
+              !gallery && !library && tipoActivo === m.tipo ? 'border-[#e6bb08] text-[#111111]' : 'border-transparent text-[#6b6b6b] hover:text-[#111111]'
             }`}
           >
             {m.titulo}
           </button>
         ))}
-        <button type="button" onClick={() => setLibrary(true)} className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${library ? 'border-[#e6bb08]' : 'border-transparent text-[#6b6b6b]'}`}>Biblioteca de imágenes</button>
+        <button type="button" onClick={() => { setGallery(false); setLibrary(true); }} className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${library && !gallery ? 'border-[#e6bb08]' : 'border-transparent text-[#6b6b6b]'}`}>Biblioteca de imágenes</button>
+        <button type="button" onClick={() => { setLibrary(false); setGallery(true); }} className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${gallery ? 'border-[#e6bb08]' : 'border-transparent text-[#6b6b6b]'}`}>Galería de experiencias</button>
       </div>
 
-      {library ? <ImageLibrary /> : <>
+      {gallery ? <ExperienceGalleryAdmin /> : library ? <ImageLibrary /> : <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-medium text-[#111111]">{def.titulo}</h2>
         <ActionButton variant="crear" label={`Nueva ${def.singular}`} onClick={abrirNuevo} />

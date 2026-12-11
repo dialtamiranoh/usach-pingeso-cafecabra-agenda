@@ -32,9 +32,40 @@ imageLibraryRoutes.get('/admin/imagenes', async c => {
   const rows = await db.prepare("SELECT id,nombre,peso,ancho,alto,estado,creado_en FROM biblioteca_imagenes WHERE instr(lower(nombre),lower(?))>0 ORDER BY creado_en DESC,id DESC LIMIT 24 OFFSET ?").bind(q, (page - 1) * 24).all<{ id: string; nombre: string; peso: number; ancho: number; alto: number; estado: string; creado_en: number }>();
   const items = await Promise.all(rows.results.map(async row => {
     const used = await db.prepare('SELECT DISTINCT e.id,e.nombre FROM evento_media m JOIN eventos e ON e.id=m.evento_id WHERE m.imagen_id=? ORDER BY e.nombre').bind(row.id).all<{ id: number; nombre: string }>();
-    return { ...row, url: imageUrl(row.id), usos: used.results };
+    const gallery = await db.prepare('SELECT 1 AS usado FROM galeria_experiencias WHERE imagen_id=?').bind(row.id).first();
+    return { ...row, url: imageUrl(row.id), usos: used.results, enGaleria: Boolean(gallery) };
   }));
   return c.json({ items, total: total?.n ?? 0, page, pageSize: 24 });
+});
+imageLibraryRoutes.get('/admin/imagenes/galeria', async c => {
+  const { results } = await c.env.cafe_cabra_agenda_db.prepare(`
+    SELECT b.id,b.nombre FROM galeria_experiencias g JOIN biblioteca_imagenes b ON b.id=g.imagen_id
+    WHERE b.estado='ACTIVA' ORDER BY g.orden,g.imagen_id
+  `).all<{ id: string; nombre: string }>();
+  return c.json({ items: results.map(row => ({ ...row, url: imageUrl(row.id) })) });
+});
+imageLibraryRoutes.put('/admin/imagenes/galeria', async c => {
+  let body: unknown;
+  try { body = await c.req.json(); } catch { return c.json({ error: 'Selección inválida.' }, 400); }
+  const ids = body && typeof body === 'object' && 'imagenIds' in body ? body.imagenIds : null;
+  if (!Array.isArray(ids) || ids.length > 24 || ids.some(id => typeof id !== 'string' || !id.length || id.length > 100) || new Set(ids).size !== ids.length)
+    return c.json({ error: 'Selecciona hasta 24 imágenes diferentes de la biblioteca.' }, 400);
+  const db = c.env.cafe_cabra_agenda_db;
+  if (ids.length) {
+    const active = await db.prepare(`SELECT id FROM biblioteca_imagenes WHERE estado='ACTIVA' AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+    if (active.results.length !== ids.length) return c.json({ error: 'Una imagen ya no está disponible. Actualiza la selección.' }, 409);
+  }
+  try {
+    await db.batch([
+      db.prepare('DELETE FROM galeria_experiencias'),
+      ...ids.map((id, index) => db.prepare('INSERT INTO galeria_experiencias(imagen_id,orden) VALUES(?,?)').bind(id, index)),
+    ]);
+  } catch (error) {
+    if (error instanceof Error && /Imagen no disponible|FOREIGN KEY/i.test(error.message))
+      return c.json({ error: 'Una imagen dejó de estar disponible. Actualiza la selección.' }, 409);
+    throw error;
+  }
+  return c.json({ ok: true });
 });
 imageLibraryRoutes.post('/admin/imagenes', async c => {
   if (!c.env.R2_MEDIA) return c.json({ error: 'El almacenamiento de imágenes no está configurado.' }, 503);
@@ -62,8 +93,8 @@ imageLibraryRoutes.delete('/admin/imagenes/:id', async c => {
   const image = await db.prepare('SELECT clave FROM biblioteca_imagenes WHERE id=?').bind(id).first<{ clave: string }>();
   if (!image) return c.json({ error: 'La imagen no existe.' }, 404);
   // El bloqueo y los triggers de evento_media impiden asignar una imagen mientras se elimina.
-  const mark = await db.prepare("UPDATE biblioteca_imagenes SET estado='ELIMINANDO' WHERE id=? AND NOT EXISTS(SELECT 1 FROM evento_media WHERE imagen_id=?)").bind(id, id).run();
-  if (!mark.meta.changes) return c.json({ error: 'La imagen está en uso. Quítala de sus cursos o eventos antes de eliminarla.' }, 409);
+  const mark = await db.prepare("UPDATE biblioteca_imagenes SET estado='ELIMINANDO' WHERE id=? AND NOT EXISTS(SELECT 1 FROM evento_media WHERE imagen_id=?) AND NOT EXISTS(SELECT 1 FROM galeria_experiencias WHERE imagen_id=?)").bind(id, id, id).run();
+  if (!mark.meta.changes) return c.json({ error: 'La imagen está en uso. Quítala de sus cursos y de la galería del inicio antes de eliminarla.' }, 409);
   try { await c.env.R2_MEDIA.delete(image.clave); } catch {
     return c.json({ error: 'No se pudo eliminar el archivo. Puedes reintentar la eliminación.' }, 503);
   }

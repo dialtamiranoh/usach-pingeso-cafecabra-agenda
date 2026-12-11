@@ -5,6 +5,15 @@ import { loadEditions } from '../services/editions';
 
 export const catalogRoutes = new Hono<{ Bindings: AppBindings }>();
 
+// Selección editorial independiente de los cursos y sus inscripciones.
+catalogRoutes.get('/galeria', async c => {
+  const { results } = await c.env.cafe_cabra_agenda_db.prepare(`
+    SELECT b.id FROM galeria_experiencias g JOIN biblioteca_imagenes b ON b.id=g.imagen_id
+    WHERE b.estado='ACTIVA' ORDER BY g.orden,g.imagen_id LIMIT 24
+  `).all<{ id: string }>();
+  return c.json({ images: results.map(row => '/api/imagenes/' + row.id) });
+});
+
 export async function listEvents(database: D1Database, localPreview: boolean): Promise<CatalogEvent[]> {
   // Los cupos se calculan por edición; una edición puede incluir varias jornadas.
   const { results: events } = await database.prepare(`

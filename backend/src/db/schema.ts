@@ -262,6 +262,12 @@ export const bibliotecaImagenes = sqliteTable("biblioteca_imagenes", {
   creadoEn: integer("creado_en", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
 });
 
+// Fotografías seleccionadas para el carrusel del inicio, independientes de los eventos.
+export const galeriaExperiencias = sqliteTable("galeria_experiencias", {
+  imagenId: text("imagen_id").primaryKey().references(() => bibliotecaImagenes.id),
+  orden: integer("orden").notNull().default(0),
+});
+
 export const eventoMedia = sqliteTable("evento_media", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   eventoId: integer("evento_id")
