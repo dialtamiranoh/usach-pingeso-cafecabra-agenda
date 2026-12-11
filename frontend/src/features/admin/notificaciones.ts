@@ -6,6 +6,7 @@ export interface NotificacionItem {
   texto: string;
   creadaEn: number; // epoch en milisegundos
   leida: boolean;
+  referenciaId: number | null; // reserva relacionada, para abrir el detalle exacto
 }
 
 export async function obtenerNotificaciones(): Promise<{ items: NotificacionItem[]; noLeidas: number }> {

@@ -171,8 +171,8 @@ enrollmentRoutes.post('/inscripciones', async c => {
       return c.json({ error: 'No pudimos inscribirte: el evento no está disponible, no quedan cupos o ya existe una inscripción con tus datos.' }, 409);
     }
     await notify({ paid: false });
-    await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, ts: Date.now() });
-    await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`);
+    await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, reservaId: inserted[0].id, ts: Date.now() });
+    await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`, inserted[0].id);
     await avisarCupoCompleto(c.env.cafe_cabra_agenda_db, eventIdNum, editionId, titulo);
     return c.json({ code, status: 'CONFIRMADO', eventId, editionId }, 201);
   }

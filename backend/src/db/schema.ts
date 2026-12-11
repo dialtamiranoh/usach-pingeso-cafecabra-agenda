@@ -439,8 +439,9 @@ export const notificacion = sqliteTable("notificacion", {
   texto: text("texto").notNull(),
   creadaEn: integer("creada_en", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
   leidaEn: integer("leida_en", { mode: "timestamp" }),
+  // Id de la reserva relacionada, cuando la notificación es sobre una inscripción concreta.
+  referenciaId: integer("referencia_id"),
 });
-
 /* ────────────────────────────────────────────────────────────────────────
    CERTIFICADOS
    Uno por reserva confirmada de un evento con `incluye_certificado`. Guarda una

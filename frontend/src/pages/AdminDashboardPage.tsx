@@ -9,7 +9,7 @@ import { StatSkeleton } from '../components/Skeleton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { obtenerNotificaciones, marcarNotificacionesLeidas } from '../features/admin/notificaciones';
 
-interface Notificacion { id: number; tipo: string; texto: string; ts: number; }
+interface Notificacion { id: number; tipo: string; texto: string; ts: number; referenciaId: number | null; }
 // Cada notificación lleva a la vista donde se resuelve el cambio: los certificados a su pestaña y el resto (pagos, comprobantes, reservas, cupos) a Inscritos.
 function destinoNotificacion(tipo: string): string {
   return tipo === 'CERTIFICADOS_EMITIDOS' ? 'certificados' : 'inscritos';
@@ -55,6 +55,8 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
   const [active, setActive] = useState('panel');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inscritosVersion, setInscritosVersion] = useState(0);
+  const [openInscritoId, setOpenInscritoId] = useState<number | null>(null);
+  const [openInscritoKey, setOpenInscritoKey] = useState(0);
   const [certificadosVersion, setCertificadosVersion] = useState(0);
   const [pagosVersion, setPagosVersion] = useState(0);
   const { data, loading, error, retry } = useAdminPanel();
@@ -79,7 +81,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
   // Al entrar, recupera el historial persistido para mostrar lo ocurrido mientras no había sesión.
   useEffect(() => {
     obtenerNotificaciones().then(({ items, noLeidas }) => {
-      setNotis(items.map(n => ({ id: n.id, tipo: n.tipo, texto: n.texto, ts: n.creadaEn })).slice(0, 10));
+      setNotis(items.map(n => ({ id: n.id, tipo: n.tipo, texto: n.texto, ts: n.creadaEn, referenciaId: n.referenciaId })).slice(0, 10));
       setNoLeidas(noLeidas);
     });
   }, []);
@@ -101,7 +103,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
     setPagosVersion(value => value + 1);
     if (evento.tipo === 'RESERVA_NUEVA') {
       const texto = `Nueva inscripción${evento.detalle ? `: ${evento.detalle}` : ''}${evento.titulo ? ` en ${evento.titulo}` : ''}`;
-                  setNotis(prev => [{ id: evento.ts, tipo: 'RESERVA_NUEVA', texto, ts: evento.ts }, ...prev].slice(0, 10));
+                  setNotis(prev => [{ id: evento.ts, tipo: 'RESERVA_NUEVA', texto, ts: evento.ts, referenciaId: evento.reservaId ?? null }, ...prev].slice(0, 10));
       setNoLeidas(n => n + 1);
       setToast(texto);
       window.setTimeout(() => setToast(null), 5000);
@@ -236,7 +238,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
                     <ul className="max-h-80 overflow-y-auto divide-y divide-[#f3f3f1]">
                       {notis.map(n => (
                         <li key={n.id}>
-                          <button type="button" onClick={() => { setActive(n.tipo === 'CERTIFICADOS_EMITIDOS' ? 'certificados' : 'inscritos'); setCampanitaAbierta(false); }} className="block w-full px-4 py-3 text-left text-sm transition-colors hover:bg-[#f5f5f4]">
+                          <button type="button" onClick={() => { const tab = n.tipo === 'CERTIFICADOS_EMITIDOS' ? 'certificados' : 'inscritos'; setActive(tab); if (tab === 'inscritos' && n.referenciaId != null) { setOpenInscritoId(n.referenciaId); setOpenInscritoKey(k => k + 1); } setCampanitaAbierta(false); }} className="block w-full px-4 py-3 text-left text-sm transition-colors hover:bg-[#f5f5f4]">
                             <p className="text-[#111111]">{n.texto}</p>
                             <p className="mt-0.5 text-xs text-[#9a9a9a]">{formatFechaInscripcion(Math.floor(n.ts / 1000))}</p>
                           </button>
@@ -252,7 +254,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
         </header>
 
         <main className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
-          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} /> : active === 'certificados' ? <AdminCertificates refreshKey={certificadosVersion} /> : active === 'pagos' ? <AdminPagos refreshKey={pagosVersion} /> : <>
+          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} openId={openInscritoId} openKey={openInscritoKey} /> : active === 'certificados' ? <AdminCertificates refreshKey={certificadosVersion} /> : active === 'pagos' ? <AdminPagos refreshKey={pagosVersion} /> : <>
           {loading && <StatSkeleton />}
 
           {error && !loading && (

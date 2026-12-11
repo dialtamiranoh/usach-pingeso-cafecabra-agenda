@@ -49,8 +49,8 @@ export async function conciliarPagos(env: AppBindings): Promise<void> {
       ).bind(reservaId, n.id).run();
       conciliadas++;
       try {
-        await d1.prepare("INSERT INTO notificacion (tipo, texto) VALUES ('PAGO_CONCILIADO', ?)")
-          .bind(`Pago conciliado automáticamente para la reserva #${reservaId}`).run();
+        await d1.prepare("INSERT INTO notificacion (tipo, texto, referencia_id) VALUES ('PAGO_CONCILIADO', ?, ?)")
+          .bind(`Pago conciliado automáticamente para la reserva #${reservaId}`, reservaId).run();
       } catch { /* la campanita es opcional */ }
     }
   }

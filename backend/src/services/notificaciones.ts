@@ -10,15 +10,16 @@ export interface NotificacionItem {
   texto: string;
   creadaEn: number; // epoch en milisegundos
   leida: boolean;
+  referenciaId: number | null; // reserva relacionada, para abrir el detalle exacto desde la campanita
 }
 
 // Inserta una notificación persistente. Se llama junto al evento de tiempo real.
-export async function crearNotificacion(db: DB, tipo: string, texto: string): Promise<void> {
-  await db.insert(notificacion).values({ tipo, texto });
+export async function crearNotificacion(db: DB, tipo: string, texto: string, referenciaId?: number | null): Promise<void> {
+  await db.insert(notificacion).values({ tipo, texto, referenciaId: referenciaId ?? null });
 }
 // Variante para los puntos que trabajan con el binding D1 directo (fuera de Drizzle).
-export async function crearNotificacionD1(d1: D1Database, tipo: string, texto: string): Promise<void> {
-  await d1.prepare('INSERT INTO notificacion (tipo, texto) VALUES (?, ?)').bind(tipo, texto).run();
+export async function crearNotificacionD1(d1: D1Database, tipo: string, texto: string, referenciaId?: number | null): Promise<void> {
+  await d1.prepare('INSERT INTO notificacion (tipo, texto, referencia_id) VALUES (?, ?, ?)').bind(tipo, texto, referenciaId ?? null).run();
 }
 
 // Si tras una inscripción la edición quedó sin cupo, deja una notificación. Como una vez lleno
@@ -44,6 +45,7 @@ export async function listarNotificaciones(db: DB, limite = 30): Promise<{ items
     texto: f.texto,
     creadaEn: f.creadaEn ? f.creadaEn.getTime() : 0,
     leida: f.leidaEn != null,
+    referenciaId: f.referenciaId ?? null,
   }));
   const conteo = await db.select({ total: sql<number>`count(*)` }).from(notificacion).where(isNull(notificacion.leidaEn));
   return { items, noLeidas: Number(conteo[0]?.total ?? 0) };

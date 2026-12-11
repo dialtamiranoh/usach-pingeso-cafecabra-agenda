@@ -65,7 +65,7 @@ adminEnrollmentRoutes.post('/admin/inscritos/:id/comprobante', async c => {
   const result = await asociarComprobante(c.env.cafe_cabra_agenda_db, id, pagoId, c.get('adminId'), input);
   if (result.changed) {
     await publicarEvento(c.env, { tipo: 'CUPO_CAMBIO', ts: Date.now() });
-    await crearNotificacionD1(c.env.cafe_cabra_agenda_db, 'RESERVA_CONFIRMADA', `Reserva confirmada: ${result.detail.attendee} en ${result.detail.event}`);
+    await crearNotificacionD1(c.env.cafe_cabra_agenda_db, 'RESERVA_CONFIRMADA', `Reserva confirmada: ${result.detail.attendee} en ${result.detail.event}`, id);
   }
   if (result.detail.notification) await sendDecisionNotification(c.env.cafe_cabra_agenda_db, result.detail.notification.id, c.env.RESEND_API_KEY);
   return c.json(await enrollmentDetail(c.env.cafe_cabra_agenda_db, id));
@@ -117,7 +117,7 @@ adminEnrollmentRoutes.post('/admin/inscritos/:id/decision', async c => {
     const esConfirmar = input.action === 'CONFIRMAR';
     await crearNotificacionD1(c.env.cafe_cabra_agenda_db,
       esConfirmar ? 'RESERVA_CONFIRMADA' : 'RESERVA_CANCELADA',
-      `${esConfirmar ? 'Reserva confirmada' : 'Reserva cancelada'}: ${result.detail.attendee} en ${result.detail.event}`);
+      `${esConfirmar ? 'Reserva confirmada' : 'Reserva cancelada'}: ${result.detail.attendee} en ${result.detail.event}`, id);
   }
   if (result.detail.notification) await sendDecisionNotification(c.env.cafe_cabra_agenda_db, result.detail.notification.id, c.env.RESEND_API_KEY);
   return c.json(await enrollmentDetail(c.env.cafe_cabra_agenda_db, id));
