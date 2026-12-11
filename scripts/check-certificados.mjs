@@ -14,7 +14,8 @@ try {
   const R2_MEDIA = await mf.getR2Bucket('MEDIA');
   for (const file of (await readdir('backend/migrations')).filter(file => file.endsWith('.sql')).sort()) {
     const sql = await readFile(`backend/migrations/${file}`, 'utf8');
-    await db.batch(sql.split('--> statement-breakpoint').filter(part => part.trim()).map(part => db.prepare(part)));
+    const sentencias = sql.split('--> statement-breakpoint').filter(part => part.trim());
+    if (sentencias.length) await db.batch(sentencias.map(part => db.prepare(part)));
   }
   const svc = await server.ssrLoadModule('/backend/src/services/certificados.ts');
   const asist = await server.ssrLoadModule('/backend/src/services/asistencia.ts');

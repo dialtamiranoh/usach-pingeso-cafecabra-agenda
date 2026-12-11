@@ -1,0 +1,1 @@
+ALTER TABLE `notificacion` ADD `referencia_id` integer;
