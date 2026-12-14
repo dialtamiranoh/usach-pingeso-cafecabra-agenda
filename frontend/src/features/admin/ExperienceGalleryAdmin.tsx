@@ -3,6 +3,7 @@ import { ImageLibrary } from './ImageLibrary';
 import { Alert } from '../../components/Alert';
 import { btnForm } from '../../components/buttonStyles';
 import { Modal } from '../../components/Modal';
+import { FaArrowLeft, FaArrowRight } from 'react-icons/fa6';
 
 interface GalleryImage { id: string; nombre: string; url: string }
 
@@ -70,8 +71,8 @@ export function ExperienceGalleryAdmin() {
           <img src={image.url} alt={image.nombre} className="h-40 w-full object-cover" />
           <div className="space-y-3 p-3"><p className="break-words text-sm font-medium">{index + 1}. {image.nombre}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={btnForm} aria-label={`Mover antes ${image.nombre}`} disabled={saving || index === 0} onClick={() => move(index, -1)}>← Antes</button>
-              <button type="button" className={btnForm} aria-label={`Mover después ${image.nombre}`} disabled={saving || index === images.length - 1} onClick={() => move(index, 1)}>Después →</button>
+              <button type="button" className={btnForm} aria-label={`Mover antes ${image.nombre}`} disabled={saving || index === 0} onClick={() => move(index, -1)}><FaArrowLeft aria-hidden="true" /> Antes</button>
+              <button type="button" className={btnForm} aria-label={`Mover después ${image.nombre}`} disabled={saving || index === images.length - 1} onClick={() => move(index, 1)}>Después <FaArrowRight aria-hidden="true" /></button>
               <button type="button" className={btnForm} aria-label={`Quitar ${image.nombre} de la galería`} disabled={saving} onClick={() => change(images.filter(row => row.id !== image.id))}>Quitar</button>
             </div>
           </div>

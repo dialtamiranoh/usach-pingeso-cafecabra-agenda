@@ -68,7 +68,7 @@ export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { select
     {error && <Alert variant="error">{error} <button type="button" className="underline" onClick={() => setVersion(v => v + 1)}>Actualizar biblioteca</button></Alert>}
     {!!failures.length && <Alert variant="error"><ul className="space-y-1">{failures.map((message, i) => <li key={i}>{message}</li>)}</ul></Alert>}
     {loading ? <p role="status" className="text-sm text-[#6b6b6b]">Cargando imágenes...</p> : <>
-      {!data.items.length && <p className="rounded-md bg-[#f5f5f5] p-5 text-sm">No hay imágenes{query ? ' con ese nombre.' : '. Súbelas desde Mantenedores → Biblioteca de imágenes.'}</p>}
+      {!data.items.length && <p className="rounded-md bg-[#f5f5f5] p-5 text-sm">No hay imágenes{query ? ' con ese nombre.' : '. Súbelas desde Mantenedores, en Biblioteca de imágenes.'}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.items.map(image => {
           const selected = selection?.includes(image.id), unavailable = image.estado !== 'ACTIVA';
