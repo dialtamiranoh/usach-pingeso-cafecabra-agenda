@@ -14,7 +14,7 @@ try {
   const { createAuth } = await server.ssrLoadModule('/backend/src/auth/index.ts');
   const { imageLibraryRoutes } = await server.ssrLoadModule('/backend/src/routes/image-library.ts');
   const { eventoAdminRoutes } = await server.ssrLoadModule('/backend/src/routes/eventos-admin.ts');
-  const { listEvents } = await server.ssrLoadModule('/backend/src/routes/catalog.ts');
+  const { listEvents, catalogRoutes } = await server.ssrLoadModule('/backend/src/routes/catalog.ts');
   const { inspectWebP } = await server.ssrLoadModule('/backend/src/services/library-images.ts');
   const env = { APP_ENV: 'local', cafe_cabra_agenda_db: db, R2_MEDIA: bucket, BETTER_AUTH_SECRET: 'temporary-image-library-test-secret-at-least-thirty-two', BETTER_AUTH_URL: 'http://localhost:5173', BETTER_AUTH_TRUSTED_ORIGINS: 'http://localhost:5173' };
   const auth = createAuth(env, { allowSignUp: true });
@@ -81,10 +81,34 @@ try {
   assert.equal((await eventRequest('/admin/eventos/100', 'PATCH', oldPayload)).status, 200);
   assert.equal((await db.prepare('SELECT url FROM evento_media WHERE evento_id=100').first()).url, 'https://example.com/old.jpg');
   const unusedId = images[3].id;
+  // La galería pública usa una selección independiente y protege los archivos publicados.
+  const saveGallery = ids => request('/admin/imagenes/galeria', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imagenIds: ids }) });
+  const publicGallery = async () => (await catalogRoutes.request('/galeria', {}, env)).json();
+  assert.deepEqual((await publicGallery()).images, [], 'No fallback to course photographs');
+  assert.equal((await imageLibraryRoutes.request('/admin/imagenes/galeria', {}, env)).status, 401);
+  assert.equal((await imageLibraryRoutes.request('/admin/imagenes/galeria', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imagenIds: [] }) }, env)).status, 401);
+  assert.equal((await request('/admin/imagenes/galeria', { method: 'PUT', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: JSON.stringify({ imagenIds: [] }) })).status, 403);
+  assert.equal((await saveGallery([unusedId, images[0].id])).status, 200);
+  assert.deepEqual((await publicGallery()).images, [images[3].url, images[0].url]);
+  assert.deepEqual((await (await request('/admin/imagenes/galeria')).json()).items.map(row => row.id), [unusedId, images[0].id]);
+  assert.equal((await saveGallery([images[0].id, unusedId])).status, 200);
+  assert.deepEqual((await publicGallery()).images, [images[0].url, images[3].url], 'Saved order is public');
+  assert.equal((await saveGallery([unusedId, unusedId])).status, 400);
+  assert.equal((await saveGallery(Array.from({ length: 25 }, (_, i) => String(i)))).status, 400);
+  assert.equal((await saveGallery(['missing'])).status, 409);
+  assert.deepEqual((await publicGallery()).images, [images[0].url, images[3].url], 'Invalid selection preserves previous gallery');
+  assert.equal((await request('/admin/imagenes/' + unusedId, { method: 'DELETE' })).status, 409);
+  assert.equal((await (await request('/admin/imagenes')).json()).items.find(row => row.id === unusedId).enGaleria, true);
+  assert.equal((await saveGallery([])).status, 200);
+  assert.deepEqual((await publicGallery()).images, []);
+  assert.equal((await imageLibraryRoutes.request('/imagenes/' + unusedId, {}, env)).status, 200, 'Removing gallery photo keeps the file');
+  assert.deepEqual((await db.prepare('SELECT imagen_id FROM evento_media WHERE evento_id=? ORDER BY orden').bind(event.id).all()).results.map(row => row.imagen_id), edited.imagenIds, 'Gallery edits do not change course images');
   const failDeletion = { delete: async () => { throw new Error('simulated storage failure'); } };
   assert.equal((await request('/admin/imagenes/' + unusedId, { method: 'DELETE' }, { ...env, R2_MEDIA: failDeletion })).status, 503);
   // An image marked for deletion cannot be linked, even if validation raced with deletion.
   await assert.rejects(db.prepare("INSERT INTO evento_media(evento_id,imagen_id,url,tipo) VALUES(100,?,?,'IMAGEN')").bind(unusedId, '/api/imagenes/' + unusedId).run());
+  await assert.rejects(db.prepare('INSERT INTO galeria_experiencias(imagen_id,orden) VALUES(?,0)').bind(unusedId).run());
+  assert.equal((await saveGallery([unusedId])).status, 409);
   assert.equal((await request('/admin/imagenes/' + unusedId, { method: 'DELETE' })).status, 200);
   assert.equal((await imageLibraryRoutes.request('/imagenes/' + unusedId, {}, env)).status, 404);
   assert.equal((await bucket.list()).objects.length, 3);

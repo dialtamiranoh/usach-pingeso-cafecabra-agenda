@@ -3,7 +3,7 @@ import { FaCloudArrowUp, FaTrashCan, FaCheck } from 'react-icons/fa6';
 import { deleteImage, listImages, optimizeImage, uploadImage, type ImageList, type LibraryImage } from './image-library';
 
 const button = 'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-md border border-[#d4d4d4] px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50';
-export function ImageLibrary({ selection, onToggle }: { selection?: string[]; onToggle?: (image: LibraryImage) => void }) {
+export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { selection?: string[]; onToggle?: (image: LibraryImage) => void; maxSelection?: number }) {
   const choosing = selection !== undefined;
   const [data, setData] = useState<ImageList>({ items: [], total: 0, page: 1, pageSize: 24 });
   const [page, setPage] = useState(1), [query, setQuery] = useState(''), [version, setVersion] = useState(0);
@@ -73,21 +73,21 @@ export function ImageLibrary({ selection, onToggle }: { selection?: string[]; on
           const selected = selection?.includes(image.id), unavailable = image.estado !== 'ACTIVA';
           return <article key={image.id} className={'overflow-hidden rounded-lg border bg-white ' + (selected ? 'border-[#e6bb08] ring-2 ring-[#e6bb08]' : 'border-[#e5e5e5]')}>
             {choosing ? <button type="button" aria-pressed={Boolean(selected)} aria-label={(selected ? 'Quitar ' : 'Seleccionar ') + image.nombre}
-              className="block w-full" disabled={unavailable || (!selected && selection.length >= 3)} onClick={() => onToggle?.(image)}>
+              className="block w-full" disabled={unavailable || (!selected && selection.length >= maxSelection)} onClick={() => onToggle?.(image)}>
               <img src={image.url} alt={image.nombre} loading="lazy" className="h-36 w-full object-cover" />
             </button> : !unavailable ? <img src={image.url} alt={image.nombre} loading="lazy" className="h-40 w-full object-cover" /> : <div className="flex h-40 items-center justify-center bg-[#f5f5f5] text-sm">Eliminación pendiente</div>}
             <div className="space-y-2 p-3">
               <p className="break-all text-sm font-medium">{image.nombre}</p>
               <p className="text-xs text-[#6b6b6b]">{Math.ceil(image.peso / 1024)} KB · {image.ancho} × {image.alto} px</p>
-              {choosing ? <button type="button" className={button + ' w-full'} disabled={unavailable || (!selected && selection.length >= 3)} onClick={() => onToggle?.(image)}>
+              {choosing ? <button type="button" className={button + ' w-full'} disabled={unavailable || (!selected && selection.length >= maxSelection)} onClick={() => onToggle?.(image)}>
                 {selected && <FaCheck aria-hidden="true" />}{selected ? 'Seleccionada ' + (selection.indexOf(image.id) + 1) : 'Seleccionar'}
               </button> : <>
-                <p className="text-xs text-[#6b6b6b]">{image.usos.length ? `En uso en ${image.usos.length} ${image.usos.length === 1 ? 'actividad' : 'actividades'}` : 'Sin uso'}</p>
+                <p className="text-xs text-[#6b6b6b]">{image.usos.length ? `En uso en ${image.usos.length} ${image.usos.length === 1 ? 'actividad' : 'actividades'}` : image.enGaleria ? 'En uso' : 'Sin uso'}{image.enGaleria && ' · Galería del inicio'}</p>
                 {confirmDelete === image.id ? <div className="space-y-2"><p className="text-sm">¿Eliminar esta imagen definitivamente?</p><div className="flex flex-wrap gap-2">
                   <button type="button" className={button} disabled={deleting !== null} onClick={() => void remove(image)}>{deleting === image.id ? 'Eliminando...' : 'Sí, eliminar'}</button>
                   <button type="button" className={button} disabled={deleting !== null} onClick={() => setConfirmDelete(null)}>Cancelar</button>
-                </div></div> : <button type="button" className={button} disabled={!!image.usos.length || deleting !== null || busy}
-                  title={image.usos.length ? 'Quita la imagen de sus eventos antes de eliminarla.' : undefined} onClick={() => setConfirmDelete(image.id)}>
+                </div></div> : <button type="button" className={button} disabled={!!image.usos.length || image.enGaleria || deleting !== null || busy}
+                  title={image.usos.length || image.enGaleria ? 'Quita la imagen de sus eventos y de la galería antes de eliminarla.' : undefined} onClick={() => setConfirmDelete(image.id)}>
                   <FaTrashCan aria-hidden="true" />{unavailable ? 'Reintentar eliminación' : 'Eliminar'}
                 </button>}
               </>}

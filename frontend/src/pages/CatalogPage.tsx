@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CatalogItem } from '../features/catalog/catalog-data';
-import { primeraFechaCatalogo } from '../features/catalog/catalog-data';
+import { firstAvailableCatalogDate, isCatalogItemAvailable } from '../features/catalog/catalog-data';
 import { HeroVideo } from '../components/HeroVideo';
+import { PastExperiencesGallery } from '../components/PastExperiencesGallery';
 import { CourseCard } from '../features/catalog/CourseCard';
 import { CourseCardSkeleton } from '../components/Skeleton';
 
@@ -12,19 +13,30 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
   const navigate = useNavigate();
   const [tipo, setTipo] = useState('Todos');
   const [orden, setOrden] = useState<Orden>('proximos');
+  const [now, setNow] = useState(() => new Date());
 
-  const tipos = useMemo(() => ['Todos', ...Array.from(new Set(catalogItems.map(i => i.type)))], [catalogItems]);
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
+
+  const disponibles = useMemo(() => catalogItems.filter(item => isCatalogItemAvailable(item, now)), [catalogItems, now]);
+  const tipos = useMemo(() => ['Todos', ...Array.from(new Set(disponibles.map(i => i.type)))], [disponibles]);
+  const tipoSeleccionado = tipos.includes(tipo) ? tipo : 'Todos';
 
   const visibles = useMemo(() => {
-    const filtrados = tipo === 'Todos' ? catalogItems : catalogItems.filter(i => i.type === tipo);
+    const filtrados = tipoSeleccionado === 'Todos' ? disponibles : disponibles.filter(i => i.type === tipoSeleccionado);
     const copia = [...filtrados];
     switch (orden) {
       case 'precio-asc': return copia.sort((a, b) => a.price - b.price);
       case 'precio-desc': return copia.sort((a, b) => b.price - a.price);
       case 'nombre': return copia.sort((a, b) => a.title.localeCompare(b.title, 'es'));
-      default: return copia.sort((a, b) => primeraFechaCatalogo(a).localeCompare(primeraFechaCatalogo(b)));
+      default: return copia.sort((a, b) => firstAvailableCatalogDate(a, now).localeCompare(firstAvailableCatalogDate(b, now)));
     }
-  }, [catalogItems, tipo, orden]);
+  }, [disponibles, tipoSeleccionado, orden, now]);
 
   return (
     <main id="contenido">
@@ -39,7 +51,7 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
         <div className="section-heading"><h2 id="catalog-title">Cursos y eventos</h2></div>
         <p className="section-description">Descubre nuestras experiencias y aprende nuevas técnicas junto a expertos del café.</p>
 
-        {!loading && !error && catalogItems.length > 0 && (
+        {!loading && !error && disponibles.length > 0 && (
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="-mx-1 flex gap-1 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               <div className="inline-flex gap-1 rounded-lg border border-[#e5e5e5] bg-[#f5f5f4] p-1">
@@ -49,7 +61,7 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
                     type="button"
                     onClick={() => setTipo(t)}
                     className={`shrink-0 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-                      tipo === t ? 'bg-white text-[#111111] shadow-sm' : 'text-[#6b6b6b] hover:text-[#111111]'
+                      tipoSeleccionado === t ? 'bg-white text-[#111111] shadow-sm' : 'text-[#6b6b6b] hover:text-[#111111]'
                     }`}
                   >
                     {t}
@@ -77,14 +89,18 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
 
         {loading && <div className="course-grid" role="status" aria-label="Cargando cursos">{Array.from({ length: 4 }).map((_, i) => <CourseCardSkeleton key={i} />)}</div>}
         {error && <div role="alert"><p>{error}</p><button className="button button-dark" onClick={retry}>Reintentar</button></div>}
-        {!loading && !error && !catalogItems.length && <p>No hay cursos ni catas disponibles por el momento.</p>}
-        {!loading && !error && catalogItems.length > 0 && !visibles.length && <p>No hay resultados para este filtro.</p>}
+        {!loading && !error && !disponibles.length && <div role="status" className="rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-5 py-8 text-center sm:px-8">
+          <h3 className="text-xl font-semibold text-[#111111]">Próximamente, nuevos cursos y catas</h3>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#6b6b6b]">Por el momento no hay actividades con inscripciones disponibles. Te invitamos a visitar nuevamente nuestro sitio para conocer las próximas fechas.</p>
+        </div>}
+        {!loading && !error && disponibles.length > 0 && !visibles.length && <p>No hay resultados para este filtro.</p>}
         {!loading && !error && visibles.length > 0 && (
           <div className="course-grid">{visibles.map(item => <CourseCard key={item.id} item={item} onSelect={course => navigate(`/cursos/${course.id}`)} />)}</div>
         )}
 
         <p className="demo-note">Cursos y eventos, Café Cabra</p>
       </section>
+      <PastExperiencesGallery />
     </main>
   );
 }
