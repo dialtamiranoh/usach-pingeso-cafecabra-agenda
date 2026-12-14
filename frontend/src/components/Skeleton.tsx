@@ -13,13 +13,18 @@ export function Skeleton({ className = '', width, height, radius = 6 }: {
 // Tarjeta de curso en carga, con la misma estructura visual que CourseCard.
 export function CourseCardSkeleton() {
   return (
-    <article className="course-card" aria-hidden="true">
+    <article className="flex flex-col overflow-hidden rounded-xl border border-[#e5e5e5] bg-white" aria-hidden="true">
       <div className="course-image"><Skeleton width="100%" height="265px" radius={0} /></div>
-      <div className="course-body">
-        <Skeleton className="skeleton-line" width="35%" height="12px" />
-        <Skeleton className="skeleton-line" width="80%" height="22px" />
-        <Skeleton className="skeleton-line" width="100%" height="47px" />
-        <Skeleton width="100%" height="44px" radius={8} />
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton width="40%" height="12px" />
+            <Skeleton width="80%" height="20px" />
+          </div>
+          <Skeleton width="64px" height="20px" />
+        </div>
+        <Skeleton width="100%" height="40px" />
+        <Skeleton className="mt-auto" width="100%" height="42px" radius={8} />
       </div>
     </article>
   );
