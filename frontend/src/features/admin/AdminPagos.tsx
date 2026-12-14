@@ -3,16 +3,17 @@ import { FaMagnifyingGlass } from 'react-icons/fa6';
 import type { AdminPago, AdminPagoList } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { TableSkeleton } from '../../components/Skeleton';
+import { EstadoBadge, type EstadoTono } from '../../components/EstadoBadge';
 import { Alert } from '../../components/Alert';
 
 const CAMPO = 'w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
 const dateTime = (value: number | null) => value ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000)) : 'Sin fecha';
 const ult4 = (value: string | null) => value ? `---- ${value.slice(-4)}` : 'No detectada';
 
-function badge(pago: AdminPago): { texto: string; clase: string } {
-  if (pago.estado === 'CONCILIADO') return { texto: 'Conciliado', clase: 'bg-[#e7f4ea] text-[#1a7f37]' };
-  if (pago.reservaId) return { texto: 'Pendiente', clase: 'bg-[#fdf3c9] text-[#7a6200]' };
-  return { texto: 'Sin asociar', clase: 'bg-[#fde8e8] text-[#b3261e]' };
+function badge(pago: AdminPago): { texto: string; tono: EstadoTono } {
+  if (pago.estado === 'CONCILIADO') return { texto: 'Conciliado', tono: 'exito' };
+  if (pago.reservaId) return { texto: 'Pendiente', tono: 'acento' };
+  return { texto: 'Sin asociar', tono: 'peligro' };
 }
 
 export function AdminPagos({ refreshKey }: { refreshKey: number }) {
@@ -59,7 +60,7 @@ export function AdminPagos({ refreshKey }: { refreshKey: number }) {
             return <li key={pago.id} className="space-y-2 rounded-lg border border-[#e5e5e5] bg-white p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium text-[#111111]">{pago.monto != null ? formatMonto(Math.round(pago.monto)) : 'Monto no detectado'}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${marca.clase}`}>{marca.texto}</span>
+                <EstadoBadge estado={marca.texto} tono={marca.tono} />
               </div>
               <dl className="grid gap-x-4 gap-y-0.5 text-xs text-[#6b6b6b] sm:grid-cols-2">
                 <div><span className="text-[#9a9a9a]">Banco: </span>{pago.bancoOrigen || 'No detectado'}</div>

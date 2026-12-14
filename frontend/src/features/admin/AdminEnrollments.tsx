@@ -5,10 +5,11 @@ import { formatMonto } from './useAdminPanel';
 import { formatSessionDate } from '../booking/booking-data';
 import { EstadoBadge } from '../../components/EstadoBadge';
 import { ActionButton } from '../../components/ActionButton';
+import { Alert } from '../../components/Alert';
+import { btnPrimario, btnUtil } from '../../components/buttonStyles';
 import { TableSkeleton } from '../../components/Skeleton';
 import { EnrollmentCertificate } from './EnrollmentCertificate';
 import { CertificateCells } from './CertificateCell';
-import { Alert } from '../../components/Alert';
 
 const LABELS: Record<ReservationStatus, string> = { RESERVADO: 'Pendiente de pago', CONFIRMADO: 'Confirmada', CANCELADO: 'Cancelada', EXPIRADO: 'Expirada', EN_ESPERA: 'En espera' };
 const NOTICES = { PENDIENTE: 'Pendiente de envío', ENVIANDO: 'En proceso de envío', ENVIADO: 'Aceptada por el servicio de correo', ERROR: 'Error de envío' };
@@ -16,8 +17,6 @@ const dateTime = (value: number | null) => value ? new Intl.DateTimeFormat('es-C
 
 // Clases reutilizadas en la pantalla, alineadas con el resto del panel (Tailwind / HyperUI).
 const CAMPO = 'w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
-const BTN_UTIL = 'inline-flex items-center justify-center gap-2 rounded-md border border-[#d4d4d4] px-3 py-1.5 text-sm font-medium text-[#111111] transition-colors hover:bg-[#f5f5f4] disabled:cursor-not-allowed disabled:opacity-50';
-const BTN_PRIMARIO = 'inline-flex items-center justify-center gap-2 rounded-md bg-[#111111] px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-black disabled:opacity-50';
 const NOTA = 'rounded-md bg-[#fdf3c9] px-3 py-2 text-xs text-[#7a6200]';
 
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -74,7 +73,7 @@ function EnrollmentsList({ refreshKey, onChanged, openId, openKey }: { refreshKe
         <span className="font-medium text-[#111111]">Buscar</span>
         <input className={CAMPO} value={search} maxLength={120} onChange={event => setSearch(event.target.value)} placeholder="Nombre, correo, actividad o código" />
       </label>
-      <button className={BTN_PRIMARIO} type="submit"><FaMagnifyingGlass aria-hidden="true" /> Buscar</button>
+      <button className={btnPrimario} type="submit"><FaMagnifyingGlass aria-hidden="true" /> Buscar</button>
     </form>
 
     {loading && <TableSkeleton rows={6} cols={7} />}
@@ -112,9 +111,9 @@ function EnrollmentsList({ refreshKey, onChanged, openId, openKey }: { refreshKe
       </div>
       {!data.items.length && !loading && <p className="text-sm text-[#9a9a9a]">No hay inscripciones para esta búsqueda.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" className={BTN_UTIL} disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><FaChevronLeft aria-hidden="true" /> Anterior</button>
+        <button type="button" className={btnUtil} disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><FaChevronLeft aria-hidden="true" /> Anterior</button>
         <span className="order-first w-full text-center text-sm text-[#6b6b6b] sm:order-none sm:w-auto">Página {page} de {Math.max(1, Math.ceil(data.total / data.pageSize))}</span>
-        <button type="button" className={BTN_UTIL} disabled={page * data.pageSize >= data.total || loading} onClick={() => setPage(value => value + 1)}>Siguiente <FaChevronRight aria-hidden="true" /></button>
+        <button type="button" className={btnUtil} disabled={page * data.pageSize >= data.total || loading} onClick={() => setPage(value => value + 1)}>Siguiente <FaChevronRight aria-hidden="true" /></button>
       </div>
     </div>}
 
@@ -274,7 +273,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
             {comprobantesVisibles.map(comprobante => <li key={comprobante.id} className="space-y-2 py-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium text-[#111111]">{comprobante.monto != null ? formatMonto(Math.round(comprobante.monto)) : 'Monto no detectado'}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${comprobante.estado === 'CONCILIADO' ? 'bg-[#e7f4ea] text-[#1a7f37]' : 'bg-[#fdf3c9] text-[#7a6200]'}`}>{comprobante.estado === 'CONCILIADO' ? 'Conciliado' : 'Pendiente'}</span>
+                <EstadoBadge estado={comprobante.estado} label={comprobante.estado === 'CONCILIADO' ? 'Conciliado' : 'Pendiente'} />
               </div>
               <dl className="grid gap-x-4 gap-y-0.5 text-xs text-[#6b6b6b] sm:grid-cols-2">
                 <div><span className="text-[#9a9a9a]">Banco: </span>{comprobante.bank || 'No detectado'}</div>
@@ -290,7 +289,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
                 <label className="flex items-start gap-2 text-sm text-[#111111]"><input type="checkbox" className="mt-0.5" checked={linkVerified} onChange={event => setLinkVerified(event.target.checked)} disabled={pending} /><span>Verifiqué este comprobante y que el monto corresponde a esta inscripción.</span></label>
                 <div className="flex flex-wrap gap-2">
                   <ActionButton variant="confirmarPago" label={pending ? 'Guardando...' : 'Asociar, confirmar y notificar'} type="submit" size="sm" disabled={pending} />
-                  <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setLinkId(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+                  <button type="button" className={btnUtil} disabled={pending} onClick={() => setLinkId(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
                 </div>
               </form>}
             </li>)}
@@ -342,7 +341,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
         </div>}
 
         {!action && detail.status === 'CONFIRMADO' && !revirtiendo && <div>
-          <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
+          <button type="button" className={btnUtil} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
         </div>}
 
         {revirtiendo && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-4" onSubmit={revertir}>
@@ -350,7 +349,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
           <p className={NOTA}>La inscripción volverá a pendiente de pago (con un nuevo plazo) y el comprobante asociado quedará sin asociar para corregirlo. Úsalo solo para arreglar un pago conciliado por error.</p>
           <div className="flex flex-wrap gap-2">
             <ActionButton variant="cancelar" label={pending ? 'Procesando...' : 'Sí, deshacer conciliación'} type="submit" disabled={pending} />
-            <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setRevirtiendo(false)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+            <button type="button" className={btnUtil} disabled={pending} onClick={() => setRevirtiendo(false)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
           </div>
         </form>}
 
@@ -365,7 +364,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
               </label>}
           <div className="flex flex-wrap gap-2">
             <ActionButton variant={action === 'CONFIRMAR' ? 'confirmarPago' : 'cancelar'} label={pending ? 'Guardando...' : action === 'CONFIRMAR' ? 'Confirmar pago y notificar' : 'Cancelar reserva y notificar'} type="submit" disabled={pending} />
-            <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setAction(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+            <button type="button" className={btnUtil} disabled={pending} onClick={() => setAction(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
           </div>
         </form>}
 
