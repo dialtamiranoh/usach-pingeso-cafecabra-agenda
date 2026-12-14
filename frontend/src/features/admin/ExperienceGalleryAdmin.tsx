@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImageLibrary } from './ImageLibrary';
 import { Alert } from '../../components/Alert';
 import { btnForm } from '../../components/buttonStyles';
+import { Modal } from '../../components/Modal';
 
 interface GalleryImage { id: string; nombre: string; url: string }
 
@@ -14,7 +15,7 @@ export function ExperienceGalleryAdmin() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [version, setVersion] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,7 +61,7 @@ export function ExperienceGalleryAdmin() {
     {notice && <Alert variant="success">{notice}</Alert>}
     {!loading && <>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={btnForm} disabled={saving} onClick={() => { setDraft(images); dialog.current?.showModal(); }}>Seleccionar desde la biblioteca</button>
+        <button type="button" className={btnForm} disabled={saving} onClick={() => { setDraft(images); setOpen(true); }}>Seleccionar desde la biblioteca</button>
         <span className="text-sm text-[#6b6b6b]">{images.length} de 24 fotos</span>
       </div>
       {!images.length && <p className="rounded-md bg-[#f5f5f5] p-5 text-sm">No hay fotografías seleccionadas. La sección del inicio permanece oculta hasta que selecciones y guardes al menos una.</p>}
@@ -79,10 +80,16 @@ export function ExperienceGalleryAdmin() {
       <p className="text-xs leading-relaxed text-[#6b6b6b]">Quitar una fotografía de esta selección no elimina el archivo de la biblioteca. Los cambios se publican al guardar.</p>
       <div className="flex flex-wrap items-center gap-3"><button type="button" className={btnForm + ' bg-black text-white'} disabled={saving || !dirty} onClick={() => void save()}>{saving ? 'Guardando…' : 'Guardar galería'}</button>{dirty && <span className="text-sm text-[#6b6b6b]">Hay cambios sin guardar.</span>}</div>
     </>}
-    <dialog ref={dialog} aria-labelledby="gallery-selector-title" className="m-auto max-h-[85dvh] w-[min(960px,94vw)] overflow-y-auto rounded-lg p-4 backdrop:bg-black/50 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h3 id="gallery-selector-title" className="text-lg font-semibold">Fotografías para la galería</h3><p className="text-sm text-[#6b6b6b]">{draft.length} de 24 seleccionadas.</p></div><button type="button" className={btnForm} onClick={() => dialog.current?.close()}>Cancelar</button></div>
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      titleId="gallery-selector-title"
+      title="Fotografías para la galería"
+      subtitle={`${draft.length} de 24 seleccionadas.`}
+      maxWidth="max-w-[960px]"
+      footer={<button type="button" className={btnForm + ' bg-black text-white'} onClick={() => { change(draft); setOpen(false); }}>Usar selección ({draft.length})</button>}
+    >
       <ImageLibrary maxSelection={24} selection={draft.map(image => image.id)} onToggle={image => setDraft(previous => previous.some(row => row.id === image.id) ? previous.filter(row => row.id !== image.id) : previous.length < 24 ? [...previous, image] : previous)} />
-      <div className="sticky bottom-0 mt-4 flex justify-end border-t border-[#e5e5e5] bg-white pt-3"><button type="button" className={btnForm + ' bg-black text-white'} onClick={() => { change(draft); dialog.current?.close(); }}>Usar selección ({draft.length})</button></div>
-    </dialog>
+    </Modal>
   </section>;
 }

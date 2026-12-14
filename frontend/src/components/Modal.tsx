@@ -1,28 +1,37 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { FaXmark } from 'react-icons/fa6';
 
-// Modal de detalle reutilizable, estilo HyperUI (hyperui.dev/components/application-ui/overlays/modals):
-// <dialog> nativo con header fijo (titulo + subtitulo + boton cerrar) y cuerpo con scroll propio.
-// Mientras una accion esta en curso (busy), bloquea el cierre por ESC o backdrop.
+// Modal reutilizable, estilo HyperUI (hyperui.dev/components/application-ui/overlays/modals):
+// <dialog> nativo con header fijo (titulo + subtitulo + boton cerrar), cuerpo con scroll propio y
+// footer opcional fijo. Mientras una accion esta en curso (busy), bloquea el cierre por ESC o backdrop.
 //
-// Uso:  <Modal titleId="detalle-title" title="Detalle" onClose={onClose} busy={pending}>
-//         <dl>...</dl>
-//       </Modal>
+// Dos modos de uso:
+//  - Montado = abierto (default): se renderiza solo cuando corresponde mostrarlo.
+//      <Modal titleId="x" title="Detalle" onClose={onClose} busy={pending}>...</Modal>
+//  - Controlado: el modal vive siempre y se abre/cierra con `open` (selectores con boton disparador).
+//      <Modal open={open} onClose={() => setOpen(false)} titleId="x" title="..." footer={...}>...</Modal>
 
 interface ModalProps {
   titleId: string;
   title: string;
   subtitle?: ReactNode;
   onClose: () => void;
+  open?: boolean;
   busy?: boolean;
   closeLabel?: string;
   maxWidth?: string;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-export function Modal({ titleId, title, subtitle, onClose, busy = false, closeLabel = 'Cerrar', maxWidth = 'max-w-2xl', children }: ModalProps) {
+export function Modal({ titleId, title, subtitle, onClose, open = true, busy = false, closeLabel = 'Cerrar', maxWidth = 'max-w-2xl', footer, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (open && !node.open) node.showModal();
+    if (!open && node.open) node.close();
+  }, [open]);
 
   return (
     <dialog
@@ -48,9 +57,14 @@ export function Modal({ titleId, title, subtitle, onClose, busy = false, closeLa
             <FaXmark aria-hidden="true" className="size-5" />
           </button>
         </div>
-        <div className="space-y-5 overflow-y-auto p-4 sm:p-6">
+        <div className={`space-y-5 overflow-y-auto p-4 sm:p-6${footer ? ' min-h-0 flex-1' : ''}`}>
           {children}
         </div>
+        {footer && (
+          <div className="flex flex-wrap justify-end gap-2 border-t border-[#e5e5e5] bg-white px-4 py-3 sm:px-6">
+            {footer}
+          </div>
+        )}
       </div>
     </dialog>
   );
