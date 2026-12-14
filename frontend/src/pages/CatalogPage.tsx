@@ -100,8 +100,6 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
         {!loading && !error && visibles.length > 0 && (
           <div className="course-grid">{visibles.map(item => <CourseCard key={item.id} item={item} onSelect={course => navigate(`/cursos/${course.id}`)} />)}</div>
         )}
-
-        <p className="demo-note">Cursos y eventos, Café Cabra</p>
       </section>
       <PastExperiencesGallery />
     </main>
