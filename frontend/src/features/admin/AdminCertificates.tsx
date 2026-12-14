@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaCertificate, FaDownload, FaArrowUpRightFromSquare, FaCircleCheck, FaCircleXmark, FaTriangleExclamation, FaPaperPlane } from 'react-icons/fa6';
+import { FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaCertificate, FaDownload, FaArrowUpRightFromSquare, FaCircleCheck, FaCircleXmark, FaTriangleExclamation, FaPaperPlane } from 'react-icons/fa6';
 import type { AdminCertificate, AdminCertificateList, CertificateVerification } from '@cafecabra/shared';
 import { TableSkeleton } from '../../components/Skeleton';
 import { Alert } from '../../components/Alert';
+import { Modal } from '../../components/Modal';
 import { btnPrimario, btnUtil } from '../../components/buttonStyles';
 
 const dateTime = (value: number) => new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000));
@@ -198,12 +199,10 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
 }
 
 function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCertificate; onClose: () => void; onChanged: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [cert, setCert] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [sentNote, setSentNote] = useState('');
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   async function sendEmail() {
     if (pending) return;
@@ -215,18 +214,7 @@ function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCert
     finally { setPending(false); }
   }
 
-  return <dialog ref={dialog} aria-labelledby="certificado-detail-title" onClose={onClose} onCancel={event => { if (pending) event.preventDefault(); }}
-    className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-lg bg-white p-0 backdrop:bg-black/50">
-    <div className="flex max-h-[90dvh] flex-col">
-      <div className="flex items-start justify-between gap-4 border-b border-[#e5e5e5] bg-white px-4 py-3 sm:px-6">
-        <div className="min-w-0">
-          <h2 id="certificado-detail-title" className="text-lg font-semibold text-[#111111]">Certificado</h2>
-          <p className="font-mono text-sm text-[#6b6b6b] [overflow-wrap:anywhere]">{cert.numero}</p>
-        </div>
-        <button type="button" aria-label="Cerrar certificado" disabled={pending} onClick={() => dialog.current?.close()}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md p-1 text-[#6b6b6b] transition-colors hover:bg-[#f5f5f4] disabled:opacity-50"><FaXmark aria-hidden="true" className="size-5" /></button>
-      </div>
-      <div className="space-y-5 overflow-y-auto p-4 sm:p-6">
+  return <Modal titleId="certificado-detail-title" title="Certificado" subtitle={<span className="font-mono">{cert.numero}</span>} onClose={onClose} busy={pending} closeLabel="Cerrar certificado" maxWidth="max-w-3xl">
 
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
         <div><dt className="text-[#6b6b6b]">Participante</dt><dd className="text-[#111111]">{cert.attendee}</dd></div>
@@ -249,7 +237,5 @@ function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCert
 
       {sentNote && <Alert variant="success">{sentNote}</Alert>}
       {error && <Alert variant="error">{error}</Alert>}
-      </div>
-    </div>
-  </dialog>;
+  </Modal>;
 }

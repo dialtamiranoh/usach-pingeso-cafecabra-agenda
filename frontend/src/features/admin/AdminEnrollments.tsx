@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowLeftLong, FaReceipt } from 'react-icons/fa6';
+import { FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowLeftLong, FaReceipt } from 'react-icons/fa6';
 import type { AdminEnrollmentDetail, AdminEnrollmentList, ReservationStatus } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { formatSessionDate } from '../booking/booking-data';
@@ -8,6 +8,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { Alert } from '../../components/Alert';
 import { btnPrimario, btnUtil } from '../../components/buttonStyles';
 import { StatusTabs } from '../../components/StatusTabs';
+import { Modal } from '../../components/Modal';
 import { TableSkeleton } from '../../components/Skeleton';
 import { EnrollmentCertificate } from './EnrollmentCertificate';
 import { CertificateCells } from './CertificateCell';
@@ -122,7 +123,6 @@ function EnrollmentsList({ refreshKey, onChanged, openId, openKey }: { refreshKe
 }
 
 function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<AdminEnrollmentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -138,7 +138,6 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
   const [linkVerified, setLinkVerified] = useState(false);
   const linkRequestId = useRef(crypto.randomUUID());
   const [revirtiendo, setRevirtiendo] = useState(false);
-  useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
     const controller = new AbortController();
     api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}`, { signal: controller.signal })
@@ -221,15 +220,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
   const comprobantes = detail?.comprobantes ?? [];
   const comprobantesVisibles = comprobantes.some(c => c.estado === 'CONCILIADO') ? comprobantes.filter(c => c.estado === 'CONCILIADO') : comprobantes;
 
-  return <dialog ref={dialog} aria-labelledby="enrollment-detail-title" onClose={onClose} onCancel={event => { if (pending) event.preventDefault(); }}
-    className="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-lg bg-white p-0 backdrop:bg-black/50">
-    <div className="flex max-h-[85dvh] flex-col">
-      <div className="flex items-start justify-between gap-4 border-b border-[#e5e5e5] bg-white px-4 py-3 sm:px-6">
-        <h2 id="enrollment-detail-title" className="text-lg font-semibold text-[#111111]">Detalle de inscripción</h2>
-        <button type="button" aria-label="Cerrar detalle" disabled={pending} onClick={() => dialog.current?.close()}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md p-1 text-[#6b6b6b] transition-colors hover:bg-[#f5f5f4] disabled:opacity-50"><FaXmark aria-hidden="true" className="size-5" /></button>
-      </div>
-      <div className="space-y-5 overflow-y-auto p-4 sm:p-6">
+  return <Modal titleId="enrollment-detail-title" title="Detalle de inscripción" onClose={onClose} busy={pending} closeLabel="Cerrar detalle" maxWidth="max-w-2xl">
 
       {loading && <p role="status" className="text-sm text-[#6b6b6b]">Cargando detalle...</p>}
       {error && <Alert variant="error">{error}</Alert>}
@@ -370,7 +361,5 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
 
         {!detail.canConfirm && !detail.canCancel && !detail.decision && <p className={NOTA}>Esta inscripción ya está confirmada, cancelada o vencida. No se puede confirmar un pago para una reserva expirada.</p>}
       </div>}
-      </div>
-    </div>
-  </dialog>;
+  </Modal>;
 }
