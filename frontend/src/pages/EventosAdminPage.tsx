@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ActionButton } from '../components/ActionButton';
+import { Alert } from '../components/Alert';
 import { EventImages, type SelectedImage } from '../features/admin/EventImages';
 import { listarMantenedor, type Registro } from '../features/admin/mantenedores';
 import { useRealtime } from '../features/admin/useRealtime';
@@ -316,7 +317,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
         <ActionButton variant="crear" label="Nuevo evento" onClick={abrirNuevo} />
       </div>
 
-      {mensaje && <p className="rounded-md bg-[#e7f4ea] px-3 py-2 text-sm text-[#1a7f37]" role="status">{mensaje}</p>}
+      {mensaje && <Alert variant="success">{mensaje}</Alert>}
 
       {formAbierto && (
         <form onSubmit={guardar} className="min-w-0 space-y-6 rounded-lg border border-[#e5e5e5] bg-white p-4 sm:p-6">
@@ -483,7 +484,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
             <ActionButton type="button" variant="crear" label="Agregar edición" onClick={() => setForm(previo => ({ ...previo, ediciones: [...previo.ediciones, nuevaEdicion()] }))} />
           </div>
 
-          {errorForm && <p className="text-sm text-[#b3261e]" role="alert">{errorForm}</p>}
+          {errorForm && <Alert variant="error">{errorForm}</Alert>}
           {/* Dentro de un formulario el navegador trata como envío a todo botón que no declara su
               tipo, y ActionButton no lo define por defecto, por lo que cada botón que no debe guardar
               el evento lleva type="button". Sin esto, Agregar jornada o Cerrar evento también enviaban
@@ -509,7 +510,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
       {/* Listado */}
       <div className="rounded-lg border border-[#e5e5e5] bg-white p-6">
         {cargando && <TableSkeleton rows={5} cols={5} />}
-        {error && !cargando && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && !cargando && <Alert variant="error">{error}</Alert>}
         {!cargando && !error && (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y-2 divide-[#e5e5e5] text-sm">

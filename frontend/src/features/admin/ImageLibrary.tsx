@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { FaCloudArrowUp, FaTrashCan, FaCheck } from 'react-icons/fa6';
 import { deleteImage, listImages, optimizeImage, uploadImage, type ImageList, type LibraryImage } from './image-library';
+import { Alert } from '../../components/Alert';
+
 
 const button = 'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-md border border-[#d4d4d4] px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50';
 export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { selection?: string[]; onToggle?: (image: LibraryImage) => void; maxSelection?: number }) {
@@ -63,9 +65,9 @@ export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { select
     <label className="block text-sm">Buscar por nombre
       <input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} className="mt-1 block w-full rounded-md border border-[#d4d4d4] px-3 py-2" />
     </label>
-    {notice && <p role="status" className="text-sm text-[#1a7f37]">{notice}</p>}
-    {error && <div role="alert" className="text-sm text-[#b3261e]">{error} <button type="button" className="underline" onClick={() => setVersion(v => v + 1)}>Actualizar biblioteca</button></div>}
-    {!!failures.length && <ul role="alert" className="space-y-1 text-sm text-[#b3261e]">{failures.map((message, i) => <li key={i}>{message}</li>)}</ul>}
+    {notice && <Alert variant="success">{notice}</Alert>}
+    {error && <Alert variant="error">{error} <button type="button" className="underline" onClick={() => setVersion(v => v + 1)}>Actualizar biblioteca</button></Alert>}
+    {!!failures.length && <Alert variant="error"><ul className="space-y-1">{failures.map((message, i) => <li key={i}>{message}</li>)}</ul></Alert>}
     {loading ? <p role="status" className="text-sm text-[#6b6b6b]">Cargando imágenes...</p> : <>
       {!data.items.length && <p className="rounded-md bg-[#f5f5f5] p-5 text-sm">No hay imágenes{query ? ' con ese nombre.' : '. Súbelas desde Mantenedores → Biblioteca de imágenes.'}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

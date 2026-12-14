@@ -3,6 +3,7 @@ import { FaMagnifyingGlass } from 'react-icons/fa6';
 import type { AdminPago, AdminPagoList } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { TableSkeleton } from '../../components/Skeleton';
+import { Alert } from '../../components/Alert';
 
 const CAMPO = 'w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
 const dateTime = (value: number | null) => value ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000)) : 'Sin fecha';
@@ -48,7 +49,7 @@ export function AdminPagos({ refreshKey }: { refreshKey: number }) {
     <p className="text-sm text-[#6b6b6b]">Comprobantes recibidos en pagos@cafecabra.cl. Los "sin asociar" son transferencias que llegaron pero no calzaron con ninguna inscripción; revísalos para no perder pagos.</p>
 
     {loading && <TableSkeleton rows={6} cols={5} />}
-    {error && !loading && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
+    {error && !loading && <Alert variant="error">{error}</Alert>}
 
     {items && !loading && !error && (items.length === 0
       ? <p className="rounded-lg border border-[#e5e5e5] bg-white p-6 text-center text-sm text-[#9a9a9a]">No hay comprobantes para este filtro.</p>

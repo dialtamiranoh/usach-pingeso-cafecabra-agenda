@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaCertificate, FaDownload, FaArrowUpRightFromSquare, FaCircleCheck, FaCircleXmark, FaTriangleExclamation, FaPaperPlane } from 'react-icons/fa6';
 import type { AdminCertificate, AdminCertificateList, CertificateVerification } from '@cafecabra/shared';
 import { TableSkeleton } from '../../components/Skeleton';
+import { Alert } from '../../components/Alert';
 
 const dateTime = (value: number) => new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000));
 
@@ -129,7 +130,7 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
         </label>
         <button type="submit" className={BTN_PRIMARIO} disabled={verifying || !numero.trim()}><FaCertificate aria-hidden="true" /> {verifying ? 'Comprobando...' : 'Comprobar'}</button>
       </div>
-      {verifyError && <p role="alert" className="text-sm text-[#b3261e]">{verifyError}</p>}
+      {verifyError && <Alert variant="error">{verifyError}</Alert>}
       {verification && result && <div role="status" className={`space-y-2 rounded-lg border p-3 text-sm ${result.clase}`}>
         <p className="flex items-center gap-2 font-semibold"><result.Icon aria-hidden="true" /> {result.titulo}</p>
         <p>{result.detalle}</p>
@@ -147,7 +148,7 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
       <p>{data.pending === 1 ? 'Hay 1 certificado por emitir.' : `Hay ${data.pending} certificados por emitir.`} Se emiten automáticamente cada 15 minutos (solo a quienes tienen asistencia marcada).</p>
       <button type="button" className={BTN_PRIMARIO} onClick={emitPending} disabled={emitting}><FaCertificate aria-hidden="true" /> {emitting ? 'Emitiendo...' : 'Emitir ahora'}</button>
     </div>}
-    {notice && <p role="status" className="rounded-md bg-[#e7f4ea] px-3 py-2 text-sm text-[#1a7f37]">{notice}</p>}
+    {notice && <Alert variant="success">{notice}</Alert>}
 
     <div className="rounded-lg border border-[#e5e5e5] bg-white p-4">
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
@@ -157,8 +158,8 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
     </div>
 
     {loading && !data && <TableSkeleton rows={6} cols={6} />}
-    {rowError && <p role="alert" className="text-sm text-[#b3261e]">{rowError}</p>}
-    {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
+    {rowError && <Alert variant="error">{rowError}</Alert>}
+    {error && <Alert variant="error">{error}</Alert>}
 
     {data && !error && <div className="space-y-4">
       <p className="text-sm text-[#6b6b6b]">{data.total} {data.total === 1 ? 'certificado' : 'certificados'}</p>
@@ -247,8 +248,8 @@ function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCert
         {cert.email && <button type="button" className={BTN_UTIL} disabled={pending} onClick={sendEmail}>{cert.emailStatus === 'ENVIADO' ? 'Reenviar por correo' : 'Enviar por correo'}</button>}
       </div>
 
-      {sentNote && <p role="status" className="text-sm text-[#1a7f37]">{sentNote}</p>}
-      {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
+      {sentNote && <Alert variant="success">{sentNote}</Alert>}
+      {error && <Alert variant="error">{error}</Alert>}
       </div>
     </div>
   </dialog>;

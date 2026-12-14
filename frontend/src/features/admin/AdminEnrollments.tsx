@@ -8,6 +8,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { TableSkeleton } from '../../components/Skeleton';
 import { EnrollmentCertificate } from './EnrollmentCertificate';
 import { CertificateCells } from './CertificateCell';
+import { Alert } from '../../components/Alert';
 
 const LABELS: Record<ReservationStatus, string> = { RESERVADO: 'Pendiente de pago', CONFIRMADO: 'Confirmada', CANCELADO: 'Cancelada', EXPIRADO: 'Expirada', EN_ESPERA: 'En espera' };
 const NOTICES = { PENDIENTE: 'Pendiente de envío', ENVIANDO: 'En proceso de envío', ENVIADO: 'Aceptada por el servicio de correo', ERROR: 'Error de envío' };
@@ -77,7 +78,7 @@ function EnrollmentsList({ refreshKey, onChanged, openId, openKey }: { refreshKe
     </form>
 
     {loading && <TableSkeleton rows={6} cols={7} />}
-    {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
+    {error && <Alert variant="error">{error}</Alert>}
 
     {data && !error && <div className="space-y-4">
       <p className="text-sm text-[#6b6b6b]">{data.total} {data.total === 1 ? 'inscripción' : 'inscripciones'}</p>
@@ -232,8 +233,8 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
       <div className="space-y-5 overflow-y-auto p-4 sm:p-6">
 
       {loading && <p role="status" className="text-sm text-[#6b6b6b]">Cargando detalle...</p>}
-      {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
-      {message && <p role="status" className="rounded-md bg-[#e7f4ea] px-3 py-2 text-sm text-[#1a7f37]">{message}</p>}
+      {error && <Alert variant="error">{error}</Alert>}
+      {message && <Alert variant="success">{message}</Alert>}
 
       {detail && <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">

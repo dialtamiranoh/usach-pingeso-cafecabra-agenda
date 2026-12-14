@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageLibrary } from './ImageLibrary';
+import { Alert } from '../../components/Alert';
 
 interface GalleryImage { id: string; nombre: string; url: string }
 const button = 'min-h-11 rounded-md border border-[#d4d4d4] px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50';
@@ -55,8 +56,8 @@ export function ExperienceGalleryAdmin() {
       <p className="mt-2 text-sm leading-relaxed text-[#6b6b6b]">Elige fotografías de cursos y experiencias anteriores para las dos filas del inicio. Son independientes de las imágenes de los cursos. Puedes publicar hasta 24 fotos.</p>
       <p className="mt-1 text-sm leading-relaxed text-[#6b6b6b]">Sube las nuevas fotografías en Biblioteca de imágenes y selecciónalas aquí. Las dos filas se forman automáticamente siguiendo el orden elegido.</p></div>
     {loading && <p role="status">Cargando galería…</p>}
-    {error && <div role="alert" className="text-sm text-[#b3261e]">{error} <button type="button" className="underline" disabled={saving} onClick={() => { if (!dirty || window.confirm('Se descartarán los cambios sin guardar. ¿Recargar la galería?')) setVersion(v => v + 1); }}>Recargar galería</button></div>}
-    {notice && <p role="status" className="text-sm text-[#1a7f37]">{notice}</p>}
+    {error && <Alert variant="error">{error} <button type="button" className="underline" disabled={saving} onClick={() => { if (!dirty || window.confirm('Se descartarán los cambios sin guardar. ¿Recargar la galería?')) setVersion(v => v + 1); }}>Recargar galería</button></Alert>}
+    {notice && <Alert variant="success">{notice}</Alert>}
     {!loading && <>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={button} disabled={saving} onClick={() => { setDraft(images); dialog.current?.showModal(); }}>Seleccionar desde la biblioteca</button>

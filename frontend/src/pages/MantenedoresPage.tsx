@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ActionButton } from '../components/ActionButton';
+import { Alert } from '../components/Alert';
 import { ImageLibrary } from '../features/admin/ImageLibrary';
 import { ExperienceGalleryAdmin } from '../features/admin/ExperienceGalleryAdmin';
 import { TableSkeleton } from '../components/Skeleton';
@@ -147,7 +148,7 @@ export function MantenedoresPage() {
               )}
             </div>
           ))}
-          {errorForm && <p className="text-sm text-[#b3261e]" role="alert">{errorForm}</p>}
+          {errorForm && <Alert variant="error">{errorForm}</Alert>}
           <div className="flex gap-2">
             <ActionButton variant="guardar" type="submit" loading={guardando} />
             <ActionButton variant="cancelar" onClick={() => setFormAbierto(false)} />
@@ -157,7 +158,7 @@ export function MantenedoresPage() {
 
       <div className="rounded-lg border border-[#e5e5e5] bg-white p-6">
         {cargando && <TableSkeleton rows={5} cols={3} />}
-        {error && !cargando && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && !cargando && <Alert variant="error">{error}</Alert>}
         {!cargando && !error && (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y-2 divide-[#e5e5e5] text-sm">

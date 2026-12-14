@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FaArrowLeftLong } from 'react-icons/fa6';
 import { solicitarRecuperacion, restablecerClave } from '../features/admin/useAdminSession';
+import { Alert } from '../components/Alert';
 
 // Pantalla de recuperación de contraseña. Si la URL trae ?token (enlace del correo), muestra el
 // formulario para fijar la nueva clave; si no, el formulario para pedir el correo de recuperación.
@@ -67,7 +68,7 @@ function FormularioSolicitud() {
           <input className={inputClass} id="rec-email" type="email" required autoComplete="username"
             value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.cl" />
         </div>
-        {error && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && <Alert variant="error">{error}</Alert>}
         <button className={botonClass} type="submit" disabled={enviando}>
           {enviando ? 'Enviando...' : 'Enviar enlace'}
         </button>
@@ -123,7 +124,7 @@ function FormularioNuevaClave({ token }: { token: string }) {
           <input className={inputClass} id="rec-pass2" type="password" required autoComplete="new-password"
             value={confirma} onChange={e => setConfirma(e.target.value)} placeholder="********" />
         </div>
-        {error && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && <Alert variant="error">{error}</Alert>}
         <button className={botonClass} type="submit" disabled={enviando}>
           {enviando ? 'Guardando...' : 'Guardar contraseña'}
         </button>
