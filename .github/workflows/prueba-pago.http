@@ -1,0 +1,14 @@
+# POST https://usach-pingeso-cafecabra-agenda-dev.diego-altamirano-h.workers.dev/api/email/pagos
+# Content-Type: message/rfc822
+# X-Email-From: serviciodetransferencias@bancochile.cl
+# X-Email-To: pagos@cafecabra.cl
+# //X-Pagos-Token: 597090822e111a42f20760b58b325ed2e78ca4ed92c9a2f03543c033ca77ad94
+
+# < C:\Users\diego.altamirano\Desktop\Transferencia a Terceros.eml
+
+
+POST https://api.cloudflare.com/client/v4/accounts/55e8dcc743e2e21ee67b2e74e876d4bf/ai/run/@cf/meta/llama-3.2-11b-vision-instruct
+Authorization: Bearer cfoat_hDRkWPIp7AkohZiJaoPRIA6qrIgIKbDe5kX7Kx8pn8E.NVqxGxhabIopKjuOI2rt8JztHCfE9yfuPo4MKj1T-AU
+Content-Type: application/json
+
+{ "prompt": "agree" }
