@@ -10,15 +10,8 @@ import { FONDO_CERTIFICADO_PNG, FUENTE_FECHA, FUENTE_FIRMA, FUENTE_TITULO } from
 // que mide 4872 x 3444 px: aquí se convierten a la página A4 horizontal.
 const PSD_ANCHO = 4872;
 const NEGRO = rgb(0.067, 0.067, 0.067);
-const LINEA = rgb(0.078, 0.078, 0.078);
 const CENTRO_X = 2430; // eje de los textos centrados (px del PSD)
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-
-// Textos fijos de las firmas, tal como están en el PSD.
-const FIRMAS = [
-  { texto: 'NICOLÁS LAZO P. , DIRECTOR', linea: { x1: 1198, x2: 2083, y: 2588 }, base: 2670 },
-  { texto: 'NICOLÁS LAZO P. , INSTRUCTOR', linea: { x1: 2913, x2: 3798, y: 2582 }, base: 2664 },
-] as const;
 
 type Letra = { base: string };
 
@@ -87,10 +80,6 @@ export async function renderCertificadoPdf(cert: AdminCertificate, urlVerificaci
   const [anio, mes] = fechaChile(emitido).split('-');
   texto(`${MESES[Number(mes) - 1]} / ${anio}`, fecha, { size: 83.33, minSize: 60, tracking: 50, base: 2337, centro: 2434 });
 
-  for (const f of FIRMAS) {
-    page.drawRectangle({ x: px(f.linea.x1), y: yPdf(f.linea.y + 12), width: px(f.linea.x2 - f.linea.x1), height: px(12), color: LINEA });
-    texto(f.texto, firma, { size: 66.67, minSize: 50, tracking: 90, base: f.base, centro: (f.linea.x1 + f.linea.x2) / 2, maxAncho: f.linea.x2 - f.linea.x1 + 120 });
-  }
 
   // Verificación: QR con el número debajo.
   texto(`N° ${cert.numero}`, firma, { size: 50, minSize: 40, tracking: 60, base: 3262, centro: 2430, maxAncho: 900, color: NEGRO });
