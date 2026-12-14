@@ -7,6 +7,7 @@ import { EstadoBadge } from '../../components/EstadoBadge';
 import { ActionButton } from '../../components/ActionButton';
 import { Alert } from '../../components/Alert';
 import { btnPrimario, btnUtil } from '../../components/buttonStyles';
+import { StatusTabs } from '../../components/StatusTabs';
 import { TableSkeleton } from '../../components/Skeleton';
 import { EnrollmentCertificate } from './EnrollmentCertificate';
 import { CertificateCells } from './CertificateCell';
@@ -61,14 +62,13 @@ function EnrollmentsList({ refreshKey, onChanged, openId, openKey }: { refreshKe
   }, [status, query, page, revision, refreshKey]);
 
   return <section aria-label="Inscritos" className="space-y-6">
+    <StatusTabs
+      ariaLabel="Filtrar inscripciones por estado"
+      value={status}
+      onChange={value => { setStatus(value); setPage(1); }}
+      tabs={[{ value: '', label: 'Todas' }, ...Object.entries(LABELS).map(([value, label]) => ({ value, label }))]}
+    />
     <form className="flex flex-wrap items-end gap-3 rounded-lg border border-[#e5e5e5] bg-white p-4" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(search.trim()); }}>
-      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
-        <span className="font-medium text-[#111111]">Estado</span>
-        <select className={CAMPO} value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
-          <option value="">Todas las inscripciones</option>
-          {Object.entries(LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
       <label className="flex min-w-0 basis-full flex-1 flex-col gap-1 text-sm sm:min-w-[240px] sm:basis-auto">
         <span className="font-medium text-[#111111]">Buscar</span>
         <input className={CAMPO} value={search} maxLength={120} onChange={event => setSearch(event.target.value)} placeholder="Nombre, correo, actividad o código" />

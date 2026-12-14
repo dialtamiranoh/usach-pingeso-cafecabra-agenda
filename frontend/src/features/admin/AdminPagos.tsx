@@ -4,9 +4,9 @@ import type { AdminPago, AdminPagoList } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { TableSkeleton } from '../../components/Skeleton';
 import { EstadoBadge, type EstadoTono } from '../../components/EstadoBadge';
+import { StatusTabs } from '../../components/StatusTabs';
 import { Alert } from '../../components/Alert';
 
-const CAMPO = 'w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
 const dateTime = (value: number | null) => value ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000)) : 'Sin fecha';
 const ult4 = (value: string | null) => value ? `---- ${value.slice(-4)}` : 'No detectada';
 
@@ -35,17 +35,12 @@ export function AdminPagos({ refreshKey }: { refreshKey: number }) {
   }, [estado, refreshKey]);
 
   return <section aria-label="Pagos" className="space-y-6">
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border border-[#e5e5e5] bg-white p-4">
-      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
-        <span className="font-medium text-[#111111]">Estado</span>
-        <select className={CAMPO} value={estado} onChange={event => setEstado(event.target.value)}>
-          <option value="">Todos los comprobantes</option>
-          <option value="PENDIENTE">Pendientes</option>
-          <option value="CONCILIADO">Conciliados</option>
-          <option value="HUERFANO">Sin asociar</option>
-        </select>
-      </label>
-    </div>
+    <StatusTabs
+      ariaLabel="Filtrar comprobantes por estado"
+      value={estado}
+      onChange={setEstado}
+      tabs={[{ value: '', label: 'Todos' }, { value: 'PENDIENTE', label: 'Pendientes' }, { value: 'CONCILIADO', label: 'Conciliados' }, { value: 'HUERFANO', label: 'Sin asociar' }]}
+    />
 
     <p className="text-sm text-[#6b6b6b]">Comprobantes recibidos en pagos@cafecabra.cl. Los "sin asociar" son transferencias que llegaron pero no calzaron con ninguna inscripción; revísalos para no perder pagos.</p>
 
