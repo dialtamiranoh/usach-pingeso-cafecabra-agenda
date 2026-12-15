@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ActionButton } from '../components/ActionButton';
 import { Alert } from '../components/Alert';
+import { ConfirmModal } from '../components/ConfirmModal';
+import { MessageModal } from '../components/MessageModal';
 import { EventImages, type SelectedImage } from '../features/admin/EventImages';
 import { listarMantenedor, type Registro } from '../features/admin/mantenedores';
 import { useRealtime } from '../features/admin/useRealtime';
@@ -39,7 +41,6 @@ interface EventoForm {
   descripcion: string;
   precio: string;
   cupoMaximo: string;
-  controlaCupo: boolean;
   incluyeCertificado: boolean;
   tienePrueba: boolean;
   incluye: string;
@@ -57,7 +58,7 @@ const nuevaEdicion = (): EdicionForm => ({ id: null, cupo: '', cuposOcupados: 0,
 function formularioVacio(): EventoForm {
   return {
     tipoEventoId: '', ubicacionId: '', nombre: '', descripcion: '', precio: '0', cupoMaximo: '',
-    controlaCupo: true, incluyeCertificado: false, tienePrueba: false, incluye: '', estado: 'ABIERTO',
+    incluyeCertificado: false, tienePrueba: false, incluye: '', estado: 'ABIERTO',
     instructorIds: [], opcionAlimentariaIds: [], ediciones: [nuevaEdicion()],
     imagenes: [], imagenesModificadas: true,
   };
@@ -74,7 +75,6 @@ function formularioDesdeEvento(evento: EventoDetalle): EventoForm {
     descripcion: evento.descripcion ?? '',
     precio: String(evento.precio),
     cupoMaximo: evento.cupoMaximo === null ? '' : String(evento.cupoMaximo),
-    controlaCupo: evento.controlaCupo,
     incluyeCertificado: evento.incluyeCertificado,
     tienePrueba: evento.tienePrueba,
     incluye: evento.incluye ?? '',
@@ -106,7 +106,6 @@ function construirPayload(form: EventoForm, exigePago: boolean): { payload?: Eve
   const precio = Number(form.precio || '0');
   if (!Number.isFinite(precio) || precio < 0) return { error: 'El precio no puede ser negativo.' };
   const cupoMaximo = form.cupoMaximo.trim() === '' ? null : Number(form.cupoMaximo);
-  if (form.controlaCupo && cupoMaximo === null) return { error: 'El cupo máximo es obligatorio, solo puede quedar vacío en un evento de entrada liberada.' };
 
   const ediciones: EventoPayload['ediciones'] = [];
   for (const [indice, edicion] of form.ediciones.entries()) {
@@ -132,7 +131,8 @@ function construirPayload(form: EventoForm, exigePago: boolean): { payload?: Eve
       descripcion: form.descripcion.trim() || null,
       precio,
       cupoMaximo,
-      controlaCupo: form.controlaCupo,
+      // Se controla cupo si hay algún número definido (evento o alguna edición); el backend lo deriva igual.
+      controlaCupo: cupoMaximo !== null || ediciones.some(e => e.cupoMaximo !== null),
       // Un tipo sin pago previo, como la cata, no genera certificado (SCRUM-23).
       incluyeCertificado: exigePago && form.incluyeCertificado,
       tienePrueba: exigePago && form.incluyeCertificado && form.tienePrueba,
@@ -177,7 +177,9 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
   // y en el detalle del evento que se estaba editando.
   const [cierrePendiente, setCierrePendiente] = useState<number | null>(null);
   const [cierreDetallePendiente, setCierreDetallePendiente] = useState(false);
-  const [mensaje, setMensaje] = useState('');
+  // Resultado de una acción (guardar, cerrar): se muestra en un MessageModal. El éxito se
+  // autocierra; el error permanece. `error` queda solo para el fallo de carga del listado.
+  const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -245,13 +247,13 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
     setEditId(null);
     setEstadoEditado(null);
     setErrorForm('');
-    setMensaje('');
+    setAviso(null);
     setFormAbierto(true);
   }
 
   async function abrirEdicion(id: number) {
     setErrorForm('');
-    setMensaje('');
+    setAviso(null);
     try {
       const evento = await obtenerEvento(id);
       setForm(formularioDesdeEvento(evento));
@@ -261,7 +263,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
       setCierreDetallePendiente(false);
       setFormAbierto(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo cargar el evento.');
+      setAviso({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudo cargar el evento.' });
     }
   }
 
@@ -274,9 +276,9 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
     try {
       if (editId === null) await crearEvento(payload);
       else await actualizarEvento(editId, payload);
-      setMensaje(editId === null
+      setAviso({ tipo: 'success', texto: editId === null
         ? (form.estado === 'BORRADOR' ? 'Evento creado en borrador.' : 'Evento creado y publicado en el catálogo.')
-        : 'Cambios guardados.');
+        : 'Cambios guardados.' });
       setFormAbierto(false);
       await cargar();
       onChanged?.();
@@ -288,17 +290,17 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
   }
 
   async function confirmarCierre(id: number) {
-    setMensaje('');
+    setAviso(null);
     try {
       await cerrarEvento(id);
-      setMensaje('Evento cerrado, ya no recibe nuevas inscripciones.');
+      setAviso({ tipo: 'success', texto: 'Evento cerrado, ya no recibe nuevas inscripciones.' });
       // Si el cierre se hizo desde el detalle, el formulario se cierra para no guardar encima
       // un estado anterior.
       if (editId === id) setFormAbierto(false);
       await cargar();
       onChanged?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo cerrar el evento.');
+      setAviso({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudo cerrar el evento.' });
     } finally {
       setCierrePendiente(null);
       setCierreDetallePendiente(false);
@@ -316,8 +318,6 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
         <h2 className="text-sm font-medium text-[#111111]">Listado</h2>
         <ActionButton variant="crear" label="Nuevo evento" onClick={abrirNuevo} />
       </div>
-
-      {mensaje && <Alert variant="success">{mensaje}</Alert>}
 
       {formAbierto && (
         <form onSubmit={guardar} className="min-w-0 space-y-6 rounded-lg border border-[#e5e5e5] bg-white p-4 sm:p-6">
@@ -363,7 +363,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                 onChange={e => actualizar('precio', e.target.value)} className={CLASE_INPUT} />
             </div>
             <div>
-              <label className={CLASE_LABEL} htmlFor="evento-cupo">Cupo máximo {form.controlaCupo ? '*' : <span className="text-[#9a9a9a]">(vacío si no tiene límite)</span>}</label>
+              <label className={CLASE_LABEL} htmlFor="evento-cupo">Cupo máximo <span className="text-[#9a9a9a]">(vacío = sin límite)</span></label>
               <input id="evento-cupo" type="number" min={1} step={1} value={form.cupoMaximo} onChange={e => actualizar('cupoMaximo', e.target.value)} className={CLASE_INPUT} />
             </div>
             <div className="md:col-span-2">
@@ -372,10 +372,6 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                 aria-describedby="evento-incluye-ayuda" placeholder={'Materiales para las prácticas\nCoffee break\nMerch Café Cabra'} />
               <p id="evento-incluye-ayuda" className="mt-2 text-xs leading-relaxed text-[#6b6b6b]">Escribe un elemento por línea o sepáralos con punto y coma (;). Cada elemento aparecerá en una lista dentro de “Tu experiencia incluye”. Para indicar el certificado, utiliza la casilla “Incluye certificado”.</p>
             </div>
-            <label className="flex items-center gap-2 text-sm text-[#111111]">
-              <input type="checkbox" checked={form.controlaCupo} onChange={e => actualizar('controlaCupo', e.target.checked)} />
-              Controla cupo (si se desmarca, es un evento de entrada liberada)
-            </label>
             <label className="flex items-center gap-2 text-sm text-[#111111]">
               <input type="checkbox" checked={exigePago && form.incluyeCertificado} disabled={!exigePago}
                 onChange={e => actualizar('incluyeCertificado', e.target.checked)} />
@@ -493,16 +489,11 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
           <div className="flex flex-wrap items-center gap-2">
             <ActionButton variant="guardar" type="submit" loading={guardando} />
             <ActionButton type="button" variant="cancelar" onClick={() => setFormAbierto(false)} />
-            {/* Cierre manual desde el detalle del evento, según los criterios de aceptación de SCRUM-25. */}
-            {editId !== null && estadoEditado === 'ABIERTO' && (cierreDetallePendiente ? (
-              <span className="ms-auto flex items-center gap-2">
-                <span className="text-xs text-[#6b6b6b]">¿Cerrar inscripciones?</span>
-                <ActionButton type="button" variant="desactivar" size="sm" label="Sí, cerrar" onClick={() => confirmarCierre(editId)} />
-                <ActionButton type="button" variant="cancelar" size="sm" label="No" onClick={() => setCierreDetallePendiente(false)} />
-              </span>
-            ) : (
+            {/* Cierre manual desde el detalle del evento, según los criterios de aceptación de SCRUM-25.
+                La confirmación se pide en un ConfirmModal (ver más abajo). */}
+            {editId !== null && estadoEditado === 'ABIERTO' && (
               <ActionButton type="button" variant="desactivar" label="Cerrar evento" className="ms-auto" onClick={() => setCierreDetallePendiente(true)} />
-            ))}
+            )}
           </div>
         </form>
       )}
@@ -546,7 +537,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                     <td className="px-3 py-2 align-top text-[#111111] tabular-nums">
                       {evento.inscritosActivos}
                       <span className="block text-xs text-[#9a9a9a]">
-                        {!evento.controlaCupo ? 'Entrada liberada' : evento.cupoMaximo === null ? 'Sin límite de cupo' : `Cupo ${evento.cupoMaximo} por edición`}
+                        {evento.cupoMaximo === null ? (evento.controlaCupo ? 'Cupo por edición' : 'Cupo ilimitado') : `Cupo ${evento.cupoMaximo} por edición`}
                       </span>
                     </td>
                                         <td className="px-3 py-2 align-top whitespace-nowrap">
@@ -562,18 +553,10 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                       </div>
                     </td>
                     <td className="px-3 py-2 align-top whitespace-nowrap">
-                      {cierrePendiente === evento.id ? (
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-[#6b6b6b]">¿Cerrar inscripciones?</span>
-                          <ActionButton variant="desactivar" size="sm" label="Sí, cerrar" onClick={() => confirmarCierre(evento.id)} />
-                          <ActionButton variant="cancelar" size="sm" label="No" onClick={() => setCierrePendiente(null)} />
-                        </div>
-                      ) : (
-                        <div className="flex gap-3">
-                          {(evento.estado === 'BORRADOR' || evento.estado === 'ABIERTO') && faseTemporal(evento) !== 'FINALIZADO' && <ActionButton variant="editar" size="sm" onClick={() => abrirEdicion(evento.id)} />}
-                          {evento.estado === 'ABIERTO' && <ActionButton variant="desactivar" size="sm" label="Cerrar" onClick={() => setCierrePendiente(evento.id)} />}
-                        </div>
-                      )}
+                      <div className="flex gap-3">
+                        {(evento.estado === 'BORRADOR' || evento.estado === 'ABIERTO') && faseTemporal(evento) !== 'FINALIZADO' && <ActionButton variant="editar" size="sm" onClick={() => abrirEdicion(evento.id)} />}
+                        {evento.estado === 'ABIERTO' && <ActionButton variant="desactivar" size="sm" label="Cerrar" onClick={() => setCierrePendiente(evento.id)} />}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -582,6 +565,18 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={cierrePendiente !== null || cierreDetallePendiente}
+        title="Cerrar inscripciones"
+        message="El evento pasará a CERRADO: dejará de recibir inscripciones y saldrá del catálogo público."
+        confirmVariant="desactivar"
+        confirmLabel="Sí, cerrar"
+        danger
+        onConfirm={() => { const objetivo = cierrePendiente ?? editId; if (objetivo != null) confirmarCierre(objetivo); }}
+        onCancel={() => { setCierrePendiente(null); setCierreDetallePendiente(false); }}
+      />
+      <MessageModal open={!!aviso} variant={aviso?.tipo ?? 'success'} message={aviso?.texto ?? ''} onClose={() => setAviso(null)} />
     </div>
   );
 }

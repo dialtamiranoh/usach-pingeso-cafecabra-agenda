@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { FaCloudArrowUp, FaTrashCan, FaCheck } from 'react-icons/fa6';
 import { deleteImage, listImages, optimizeImage, uploadImage, type ImageList, type LibraryImage } from './image-library';
 import { Alert } from '../../components/Alert';
+import { ConfirmModal } from '../../components/ConfirmModal';
+import { MessageModal } from '../../components/MessageModal';
 import { btnForm } from '../../components/buttonStyles';
 
 export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { selection?: string[]; onToggle?: (image: LibraryImage) => void; maxSelection?: number }) {
@@ -12,6 +14,8 @@ export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { select
   const [busy, setBusy] = useState(false), [dragging, setDragging] = useState(false), [progress, setProgress] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null), [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [failures, setFailures] = useState<string[]>([]);
+  // Resultado del borrado (OK/error) en MessageModal; la subida masiva sigue inline por su lista de fallos.
+  const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null);
   const input = useRef<HTMLInputElement>(null), uploading = useRef(false), dragDepth = useRef(0);
   useEffect(() => {
     const abort = new AbortController(); setLoading(true); setError('');
@@ -40,9 +44,9 @@ export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { select
     } finally { setBusy(false); uploading.current = false; setProgress(''); if (input.current) input.current.value = ''; }
   }
   async function remove(image: LibraryImage) {
-    setDeleting(image.id); setError(''); setNotice('');
-    try { await deleteImage(image.id); setConfirmDelete(null); setNotice('Imagen eliminada.'); setPage(1); setVersion(v => v + 1); }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo eliminar.'); setVersion(v => v + 1); }
+    setDeleting(image.id); setAviso(null);
+    try { await deleteImage(image.id); setConfirmDelete(null); setAviso({ tipo: 'success', texto: 'Imagen eliminada.' }); setPage(1); setVersion(v => v + 1); }
+    catch (e) { setConfirmDelete(null); setAviso({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudo eliminar.' }); setVersion(v => v + 1); }
     finally { setDeleting(null); }
   }
   return <section className="space-y-4" aria-label="Biblioteca de imágenes">
@@ -84,13 +88,10 @@ export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { select
                 {selected && <FaCheck aria-hidden="true" />}{selected ? 'Seleccionada ' + (selection.indexOf(image.id) + 1) : 'Seleccionar'}
               </button> : <>
                 <p className="text-xs text-[#6b6b6b]">{image.usos.length ? `En uso en ${image.usos.length} ${image.usos.length === 1 ? 'actividad' : 'actividades'}` : image.enGaleria ? 'En uso' : 'Sin uso'}{image.enGaleria && ' · Galería del inicio'}</p>
-                {confirmDelete === image.id ? <div className="space-y-2"><p className="text-sm">¿Eliminar esta imagen definitivamente?</p><div className="flex flex-wrap gap-2">
-                  <button type="button" className={btnForm} disabled={deleting !== null} onClick={() => void remove(image)}>{deleting === image.id ? 'Eliminando...' : 'Sí, eliminar'}</button>
-                  <button type="button" className={btnForm} disabled={deleting !== null} onClick={() => setConfirmDelete(null)}>Cancelar</button>
-                </div></div> : <button type="button" className={btnForm} disabled={!!image.usos.length || image.enGaleria || deleting !== null || busy}
+                <button type="button" className={btnForm} disabled={!!image.usos.length || image.enGaleria || deleting !== null || busy}
                   title={image.usos.length || image.enGaleria ? 'Quita la imagen de sus eventos y de la galería antes de eliminarla.' : undefined} onClick={() => setConfirmDelete(image.id)}>
                   <FaTrashCan aria-hidden="true" />{unavailable ? 'Reintentar eliminación' : 'Eliminar'}
-                </button>}
+                </button>
               </>}
             </div>
           </article>;
@@ -102,5 +103,17 @@ export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { select
         <button type="button" className={btnForm} disabled={page * data.pageSize >= data.total} onClick={() => setPage(p => p + 1)}>Siguiente</button>
       </div>
     </>}
+    <ConfirmModal
+      open={confirmDelete !== null}
+      title="Eliminar imagen"
+      message="¿Eliminar esta imagen definitivamente? No se puede deshacer."
+      confirmVariant="eliminar"
+      confirmLabel="Sí, eliminar"
+      danger
+      busy={deleting !== null}
+      onConfirm={() => { const img = data.items.find(i => i.id === confirmDelete); if (img) void remove(img); }}
+      onCancel={() => setConfirmDelete(null)}
+    />
+    <MessageModal open={!!aviso} variant={aviso?.tipo ?? 'success'} message={aviso?.texto ?? ''} onClose={() => setAviso(null)} />
   </section>;
 }

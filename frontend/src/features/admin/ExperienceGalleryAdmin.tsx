@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ImageLibrary } from './ImageLibrary';
 import { Alert } from '../../components/Alert';
+import { ConfirmModal } from '../../components/ConfirmModal';
+import { MessageModal } from '../../components/MessageModal';
 import { btnForm } from '../../components/buttonStyles';
 import { Modal } from '../../components/Modal';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa6';
@@ -14,9 +16,11 @@ export function ExperienceGalleryAdmin() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [version, setVersion] = useState(0);
   const [open, setOpen] = useState(false);
+  // Resultado de guardar (OK/error) en MessageModal; `error` queda para el fallo de carga (con recargar).
+  const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null);
+  const [confirmarRecarga, setConfirmarRecarga] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,14 +37,14 @@ export function ExperienceGalleryAdmin() {
     return () => controller.abort();
   }, [version]);
 
-  function change(next: GalleryImage[]) { setImages(next); setDirty(true); setNotice(''); }
+  function change(next: GalleryImage[]) { setImages(next); setDirty(true); setAviso(null); }
   function move(index: number, direction: number) {
     const next = [...images];
     [next[index], next[index + direction]] = [next[index + direction], next[index]];
     change(next);
   }
   async function save() {
-    setSaving(true); setError(''); setNotice('');
+    setSaving(true); setError(''); setAviso(null);
     try {
       const response = await fetch('/api/admin/imagenes/galeria', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -48,8 +52,8 @@ export function ExperienceGalleryAdmin() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'No pudimos guardar la galería.');
-      setDirty(false); setNotice('Galería guardada. Los cambios ya están disponibles en el inicio.');
-    } catch (e) { setError(e instanceof Error ? e.message : 'No pudimos guardar la galería.'); }
+      setDirty(false); setAviso({ tipo: 'success', texto: 'Galería guardada. Los cambios ya están disponibles en el inicio.' });
+    } catch (e) { setAviso({ tipo: 'error', texto: e instanceof Error ? e.message : 'No pudimos guardar la galería.' }); }
     finally { setSaving(false); }
   }
 
@@ -58,8 +62,7 @@ export function ExperienceGalleryAdmin() {
       <p className="text-sm leading-relaxed text-[#6b6b6b]">Elige fotografías de cursos y experiencias anteriores para las dos filas del inicio. Son independientes de las imágenes de los cursos. Puedes publicar hasta 24 fotos.</p>
       <p className="mt-1 text-sm leading-relaxed text-[#6b6b6b]">Sube las nuevas fotografías en Biblioteca de imágenes y selecciónalas aquí. Las dos filas se forman automáticamente siguiendo el orden elegido.</p></div>
     {loading && <p role="status">Cargando galería…</p>}
-    {error && <Alert variant="error">{error} <button type="button" className="underline" disabled={saving} onClick={() => { if (!dirty || window.confirm('Se descartarán los cambios sin guardar. ¿Recargar la galería?')) setVersion(v => v + 1); }}>Recargar galería</button></Alert>}
-    {notice && <Alert variant="success">{notice}</Alert>}
+    {error && <Alert variant="error">{error} <button type="button" className="underline" disabled={saving} onClick={() => { if (dirty) setConfirmarRecarga(true); else setVersion(v => v + 1); }}>Recargar galería</button></Alert>}
     {!loading && <>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={btnForm} disabled={saving} onClick={() => { setDraft(images); setOpen(true); }}>Seleccionar desde la biblioteca</button>
@@ -92,5 +95,16 @@ export function ExperienceGalleryAdmin() {
     >
       <ImageLibrary maxSelection={24} selection={draft.map(image => image.id)} onToggle={image => setDraft(previous => previous.some(row => row.id === image.id) ? previous.filter(row => row.id !== image.id) : previous.length < 24 ? [...previous, image] : previous)} />
     </Modal>
+    <ConfirmModal
+      open={confirmarRecarga}
+      title="Descartar cambios"
+      message="Se descartarán los cambios sin guardar y se recargará la galería. ¿Continuar?"
+      confirmVariant="desactivar"
+      confirmLabel="Sí, recargar"
+      danger
+      onConfirm={() => { setConfirmarRecarga(false); setVersion(v => v + 1); }}
+      onCancel={() => setConfirmarRecarga(false)}
+    />
+    <MessageModal open={!!aviso} variant={aviso?.tipo ?? 'success'} message={aviso?.texto ?? ''} onClose={() => setAviso(null)} />
   </section>;
 }

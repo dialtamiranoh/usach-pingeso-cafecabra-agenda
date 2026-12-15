@@ -6,6 +6,7 @@ import { formatSessionDate } from '../booking/booking-data';
 import { EstadoBadge } from '../../components/EstadoBadge';
 import { ActionButton } from '../../components/ActionButton';
 import { Alert } from '../../components/Alert';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import { btnPrimario, btnUtil } from '../../components/buttonStyles';
 import { StatusTabs } from '../../components/StatusTabs';
 import { Modal } from '../../components/Modal';
@@ -203,8 +204,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
       try { const current = await api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}`); setDetail(current); if (!current.canConfirm) { setLinkId(null); onChanged(); } } catch { /* Conserva la solicitud para reintentar con el mismo identificador. */ }
     } finally { busy.current = false; setPending(false); }
   }
-    async function revertir(event: FormEvent) {
-    event.preventDefault();
+    async function revertir() {
     if (busy.current) return;
     busy.current = true; setPending(true); setError(''); setMessage('');
     try {
@@ -337,14 +337,17 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
           <button type="button" className={btnUtil} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
         </div>}
 
-        {revirtiendo && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-4" onSubmit={revertir}>
-          <h3 className="text-sm font-semibold text-[#111111]">Deshacer conciliación</h3>
-          <p className={NOTA}>La inscripción volverá a pendiente de pago (con un nuevo plazo) y el comprobante asociado quedará sin asociar para corregirlo. Úsalo solo para arreglar un pago conciliado por error.</p>
-          <div className="flex flex-wrap gap-2">
-            <ActionButton variant="cancelar" label={pending ? 'Procesando...' : 'Sí, deshacer conciliación'} type="submit" disabled={pending} />
-            <button type="button" className={btnUtil} disabled={pending} onClick={() => setRevirtiendo(false)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
-          </div>
-        </form>}
+        <ConfirmModal
+          open={revirtiendo}
+          title="Deshacer conciliación"
+          message="La inscripción volverá a pendiente de pago (con un nuevo plazo) y el comprobante asociado quedará sin asociar para corregirlo. Úsalo solo para arreglar un pago conciliado por error."
+          confirmVariant="desactivar"
+          confirmLabel="Sí, deshacer conciliación"
+          danger
+          busy={pending}
+          onConfirm={() => void revertir()}
+          onCancel={() => setRevirtiendo(false)}
+        />
 
         {action && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-4" onSubmit={submit}>
           <h3 className="text-sm font-semibold text-[#111111]">{action === 'CONFIRMAR' ? 'Confirmar pago recibido' : 'Cancelar reserva'}</h3>
