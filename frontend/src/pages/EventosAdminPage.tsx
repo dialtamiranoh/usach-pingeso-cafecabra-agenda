@@ -41,7 +41,6 @@ interface EventoForm {
   descripcion: string;
   precio: string;
   cupoMaximo: string;
-  controlaCupo: boolean;
   incluyeCertificado: boolean;
   tienePrueba: boolean;
   incluye: string;
@@ -59,7 +58,7 @@ const nuevaEdicion = (): EdicionForm => ({ id: null, cupo: '', cuposOcupados: 0,
 function formularioVacio(): EventoForm {
   return {
     tipoEventoId: '', ubicacionId: '', nombre: '', descripcion: '', precio: '0', cupoMaximo: '',
-    controlaCupo: true, incluyeCertificado: false, tienePrueba: false, incluye: '', estado: 'ABIERTO',
+    incluyeCertificado: false, tienePrueba: false, incluye: '', estado: 'ABIERTO',
     instructorIds: [], opcionAlimentariaIds: [], ediciones: [nuevaEdicion()],
     imagenes: [], imagenesModificadas: true,
   };
@@ -76,7 +75,6 @@ function formularioDesdeEvento(evento: EventoDetalle): EventoForm {
     descripcion: evento.descripcion ?? '',
     precio: String(evento.precio),
     cupoMaximo: evento.cupoMaximo === null ? '' : String(evento.cupoMaximo),
-    controlaCupo: evento.controlaCupo,
     incluyeCertificado: evento.incluyeCertificado,
     tienePrueba: evento.tienePrueba,
     incluye: evento.incluye ?? '',
@@ -108,7 +106,6 @@ function construirPayload(form: EventoForm, exigePago: boolean): { payload?: Eve
   const precio = Number(form.precio || '0');
   if (!Number.isFinite(precio) || precio < 0) return { error: 'El precio no puede ser negativo.' };
   const cupoMaximo = form.cupoMaximo.trim() === '' ? null : Number(form.cupoMaximo);
-  if (form.controlaCupo && cupoMaximo === null) return { error: 'El cupo máximo es obligatorio, solo puede quedar vacío en un evento de entrada liberada.' };
 
   const ediciones: EventoPayload['ediciones'] = [];
   for (const [indice, edicion] of form.ediciones.entries()) {
@@ -134,7 +131,8 @@ function construirPayload(form: EventoForm, exigePago: boolean): { payload?: Eve
       descripcion: form.descripcion.trim() || null,
       precio,
       cupoMaximo,
-      controlaCupo: form.controlaCupo,
+      // Se controla cupo si hay algún número definido (evento o alguna edición); el backend lo deriva igual.
+      controlaCupo: cupoMaximo !== null || ediciones.some(e => e.cupoMaximo !== null),
       // Un tipo sin pago previo, como la cata, no genera certificado (SCRUM-23).
       incluyeCertificado: exigePago && form.incluyeCertificado,
       tienePrueba: exigePago && form.incluyeCertificado && form.tienePrueba,
@@ -365,7 +363,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                 onChange={e => actualizar('precio', e.target.value)} className={CLASE_INPUT} />
             </div>
             <div>
-              <label className={CLASE_LABEL} htmlFor="evento-cupo">Cupo máximo {form.controlaCupo ? '*' : <span className="text-[#9a9a9a]">(vacío si no tiene límite)</span>}</label>
+              <label className={CLASE_LABEL} htmlFor="evento-cupo">Cupo máximo <span className="text-[#9a9a9a]">(vacío = sin límite)</span></label>
               <input id="evento-cupo" type="number" min={1} step={1} value={form.cupoMaximo} onChange={e => actualizar('cupoMaximo', e.target.value)} className={CLASE_INPUT} />
             </div>
             <div className="md:col-span-2">
@@ -374,10 +372,6 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                 aria-describedby="evento-incluye-ayuda" placeholder={'Materiales para las prácticas\nCoffee break\nMerch Café Cabra'} />
               <p id="evento-incluye-ayuda" className="mt-2 text-xs leading-relaxed text-[#6b6b6b]">Escribe un elemento por línea o sepáralos con punto y coma (;). Cada elemento aparecerá en una lista dentro de “Tu experiencia incluye”. Para indicar el certificado, utiliza la casilla “Incluye certificado”.</p>
             </div>
-            <label className="flex items-center gap-2 text-sm text-[#111111]">
-              <input type="checkbox" checked={form.controlaCupo} onChange={e => actualizar('controlaCupo', e.target.checked)} />
-              Controla cupo (si se desmarca, es un evento de entrada liberada)
-            </label>
             <label className="flex items-center gap-2 text-sm text-[#111111]">
               <input type="checkbox" checked={exigePago && form.incluyeCertificado} disabled={!exigePago}
                 onChange={e => actualizar('incluyeCertificado', e.target.checked)} />
@@ -543,7 +537,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                     <td className="px-3 py-2 align-top text-[#111111] tabular-nums">
                       {evento.inscritosActivos}
                       <span className="block text-xs text-[#9a9a9a]">
-                        {!evento.controlaCupo ? 'Entrada liberada' : evento.cupoMaximo === null ? 'Sin límite de cupo' : `Cupo ${evento.cupoMaximo} por edición`}
+                        {evento.cupoMaximo === null ? (evento.controlaCupo ? 'Cupo por edición' : 'Cupo ilimitado') : `Cupo ${evento.cupoMaximo} por edición`}
                       </span>
                     </td>
                                         <td className="px-3 py-2 align-top whitespace-nowrap">

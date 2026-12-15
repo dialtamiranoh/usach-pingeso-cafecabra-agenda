@@ -146,18 +146,12 @@ function leerEvento(cuerpo: unknown): Resultado<EventoEntrada> {
   const precio = typeof b.precio === 'number' ? b.precio : 0;
   if (!Number.isFinite(precio) || precio < 0) return { ok: false, error: 'El precio no puede ser negativo.' };
 
-  // controlaCupo en false corresponde a un evento de entrada liberada, en el cual el
-  // registro es informativo y no descuenta cupo, por lo que el cupo máximo puede quedar
-  // vacío, lo que en el esquema significa sin límite (RN-04). Los cursos y las catas sí
-  // controlan cupo, y según los criterios de aceptación de SCRUM-22 su cupo máximo es
-  // obligatorio y debe ser un número entero positivo.
-  const controlaCupo = b.controlaCupo !== false;
+  // El cupo máximo puede quedar vacío, lo que significa sin límite (RN-04). Ya no hay un check
+  // manual de "controla cupo": se deriva más abajo de si hay algún número definido (en el evento
+  // o en alguna edición). Si no hay ningún número, el evento queda sin límite.
   const cupoMaximo = b.cupoMaximo === null || b.cupoMaximo === undefined ? null : enteroPositivo(b.cupoMaximo);
   if (b.cupoMaximo !== null && b.cupoMaximo !== undefined && cupoMaximo === null) {
     return { ok: false, error: 'El cupo máximo debe ser un número entero mayor que cero.' };
-  }
-  if (controlaCupo && cupoMaximo === null) {
-    return { ok: false, error: 'El cupo máximo es obligatorio, solo puede quedar vacío en un evento de entrada liberada.' };
   }
 
   const instructorIds = listaDeIds(b.instructorIds);
@@ -205,6 +199,9 @@ function leerEvento(cuerpo: unknown): Resultado<EventoEntrada> {
     }
     edicionesLeidas.push({ id, cupoMaximo: cupoEdicion, jornadas });
   }
+
+  // Controla cupo si hay algún límite definido (evento o alguna edición); si no hay número, sin límite.
+  const controlaCupo = cupoMaximo !== null || edicionesLeidas.some(ed => ed.cupoMaximo !== null);
 
   return {
     ok: true,
