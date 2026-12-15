@@ -103,6 +103,11 @@ export async function revertirConciliacion(db: D1Database, reservaId: number, ac
     WHERE id=? AND estado='CONFIRMADO'`).bind(reservaId).run();
   if ((upd.meta?.changes ?? 0) !== 1) throw new DecisionError('La inscripción ya no estaba confirmada. Actualiza el detalle.');
   await db.prepare(`UPDATE notificaciones_pago SET estado='PENDIENTE', reserva_id=NULL, actualizado_por=?, actualizado_en=unixepoch() WHERE reserva_id=?`).bind(actor, reservaId).run();
+  // Borra la decisión y su notificación (en ese orden por la FK) para dejar la inscripción
+  // conciliable de nuevo: hay índice único por reserva_id, así que una decisión vieja bloquea
+  // tanto el botón (canConfirm) como el INSERT OR IGNORE de una nueva confirmación.
+  await db.prepare(`DELETE FROM notificaciones_reserva WHERE decision_id IN (SELECT id FROM reserva_decisiones WHERE reserva_id=?)`).bind(reservaId).run();
+  await db.prepare(`DELETE FROM reserva_decisiones WHERE reserva_id=?`).bind(reservaId).run();
   return { changed: true, detail: await enrollmentDetail(db, reservaId) };
 }
 
