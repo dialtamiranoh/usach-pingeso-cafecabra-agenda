@@ -4,6 +4,7 @@ import type { AdminCertificate, AdminCertificateList, CertificateVerification } 
 import { TableSkeleton } from '../../components/Skeleton';
 import { Alert } from '../../components/Alert';
 import { Modal } from '../../components/Modal';
+import { MessageModal } from '../../components/MessageModal';
 import { btnPrimario, btnUtil } from '../../components/buttonStyles';
 
 const dateTime = (value: number) => new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000));
@@ -47,8 +48,8 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
 
   const [emitting, setEmitting] = useState(false);
   const [sendingId, setSendingId] = useState<number | null>(null);
-  const [rowError, setRowError] = useState('');
-  const [notice, setNotice] = useState('');
+  // Resultado de las acciones (emitir / enviar) en MessageModal; `error` queda para el fallo de carga.
+  const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -79,33 +80,33 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
 
   async function emitPending() {
     if (emitting) return;
-    setEmitting(true); setNotice(''); setError('');
+    setEmitting(true); setAviso(null);
     try {
       const result = await api<{ emitidos: number; pendientes: number }>('/api/admin/certificados/emitir-pendientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
-      setNotice(result.emitidos === 0 ? 'No había certificados por emitir.' : `${result.emitidos} ${result.emitidos === 1 ? 'certificado emitido' : 'certificados emitidos'}.${result.pendientes ? ` Quedan ${result.pendientes} por emitir: vuelve a presionar el botón.` : ''}`);
+      setAviso({ tipo: 'success', texto: result.emitidos === 0 ? 'No había certificados por emitir.' : `${result.emitidos} ${result.emitidos === 1 ? 'certificado emitido' : 'certificados emitidos'}.${result.pendientes ? ` Quedan ${result.pendientes} por emitir: vuelve a presionar el botón.` : ''}` });
       setRevision(value => value + 1);
-    } catch (error) { setError(error instanceof Error ? error.message : 'No pudimos emitir los certificados.'); }
+    } catch (error) { setAviso({ tipo: 'error', texto: error instanceof Error ? error.message : 'No pudimos emitir los certificados.' }); }
     finally { setEmitting(false); }
   }
 
   async function sendPending() {
     if (busy) return;
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setAviso(null);
     try {
       const r = await api<{ enviados: number; errores: number; pendientes: number }>('/api/admin/certificados/enviar-pendientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(60000) });
-      setNotice(`Correos enviados: ${r.enviados}.${r.errores ? ` Con error: ${r.errores}.` : ''}${r.pendientes ? ` Faltan ${r.pendientes}: vuelve a presionar.` : ''}`); setRevision(v => v + 1);
-    } catch (error) { setError(error instanceof Error ? error.message : 'No pudimos enviar los correos.'); }
+      setAviso({ tipo: 'success', texto: `Correos enviados: ${r.enviados}.${r.errores ? ` Con error: ${r.errores}.` : ''}${r.pendientes ? ` Faltan ${r.pendientes}: vuelve a presionar.` : ''}` }); setRevision(v => v + 1);
+    } catch (error) { setAviso({ tipo: 'error', texto: error instanceof Error ? error.message : 'No pudimos enviar los correos.' }); }
     finally { setBusy(false); }
   }
   const filtros = new URLSearchParams({ q: query });
 
   async function sendRow(item: AdminCertificate) {
     if (sendingId !== null) return;
-    setSendingId(item.id); setRowError(''); setNotice('');
+    setSendingId(item.id); setAviso(null);
     try {
       await api<AdminCertificate>(`/api/admin/certificados/${item.id}/enviar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
-      setNotice(`Certificado enviado a ${item.email}.`); setRevision(value => value + 1);
-    } catch (error) { setRowError(error instanceof Error ? error.message : 'No pudimos enviar el correo.'); }
+      setAviso({ tipo: 'success', texto: `Certificado enviado a ${item.email}.` }); setRevision(value => value + 1);
+    } catch (error) { setAviso({ tipo: 'error', texto: error instanceof Error ? error.message : 'No pudimos enviar el correo.' }); }
     finally { setSendingId(null); }
   }
 
@@ -148,7 +149,6 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
       <p>{data.pending === 1 ? 'Hay 1 certificado por emitir.' : `Hay ${data.pending} certificados por emitir.`} Se emiten automáticamente cada 15 minutos (solo a quienes tienen asistencia marcada).</p>
       <button type="button" className={btnPrimario} onClick={emitPending} disabled={emitting}><FaCertificate aria-hidden="true" /> {emitting ? 'Emitiendo...' : 'Emitir ahora'}</button>
     </div>}
-    {notice && <Alert variant="success">{notice}</Alert>}
 
     <div className="rounded-lg border border-[#e5e5e5] bg-white p-4">
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
@@ -158,7 +158,6 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
     </div>
 
     {loading && !data && <TableSkeleton rows={6} cols={6} />}
-    {rowError && <Alert variant="error">{rowError}</Alert>}
     {error && <Alert variant="error">{error}</Alert>}
 
     {data && !error && <div className="space-y-4">
@@ -195,6 +194,7 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
     </div>}
 
     {selected && <CertificateDialog key={selected.id} initial={selected} onClose={() => setSelected(null)} onChanged={() => { setRevision(value => value + 1); setVerification(null); }} />}
+    <MessageModal open={!!aviso} variant={aviso?.tipo ?? 'success'} message={aviso?.texto ?? ''} onClose={() => setAviso(null)} />
   </section>;
 }
 

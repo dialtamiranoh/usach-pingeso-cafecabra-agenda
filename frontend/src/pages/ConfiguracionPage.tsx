@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TIPOS_CUENTA, INSTITUCIONES_FINANCIERAS, type TipoInstitucionFinanciera } from '@cafecabra/shared';
 import { GRUPOS_CONFIG, leerConfiguracion, guardarConfiguracion } from '../features/admin/configuracion';
+import { MessageModal } from '../components/MessageModal';
 import { ActionButton } from '../components/ActionButton';
 import { Alert } from '../components/Alert';
 
@@ -21,7 +22,8 @@ export function ConfiguracionPage() {
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [ok, setOk] = useState('');
+  // Resultado de guardar (OK/error) en MessageModal; `error` queda para el fallo de carga.
+  const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null);
 
   useEffect(() => {
     leerConfiguracion()
@@ -32,13 +34,13 @@ export function ConfiguracionPage() {
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
-    setError(''); setOk(''); setGuardando(true);
+    setAviso(null); setGuardando(true);
     try {
       const r = await guardarConfiguracion(valores);
       setValores(r.valores); setEntorno(r.entorno);
-      setOk('Configuración guardada.');
+      setAviso({ tipo: 'success', texto: 'Configuración guardada.' });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar.');
+      setAviso({ tipo: 'error', texto: err instanceof Error ? err.message : 'No se pudo guardar.' });
     } finally {
       setGuardando(false);
     }
@@ -100,14 +102,13 @@ export function ConfiguracionPage() {
             </section>
           ))}
 
-          {ok && <Alert variant="success">{ok}</Alert>}
-          {error && <Alert variant="error">{error}</Alert>}
           <div className="flex flex-wrap items-center gap-3">
             <ActionButton variant="guardar" type="submit" loading={guardando} />
             {esProd && <p className="text-xs text-[#b3261e]">Estás editando la configuración de producción.</p>}
           </div>
         </form>
       )}
+      <MessageModal open={!!aviso} variant={aviso?.tipo ?? 'success'} message={aviso?.texto ?? ''} onClose={() => setAviso(null)} />
     </div>
   );
 }
