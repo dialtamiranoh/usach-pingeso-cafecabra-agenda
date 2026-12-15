@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppBindings } from '../config/bindings';
-import { getAdminSession } from './admin';
+import { getAdminSession, usuarioActivo } from './admin';
 import { DecisionError, decideReservation, assignReservationEdition, asociarComprobante, revertirConciliacion, enrollmentDetail, listEnrollments, type DecisionInput } from '../services/reservation-decisions';
 import { sendDecisionNotification } from '../integrations/email/reservation-decision';
 import { publicarEvento } from '../realtime/publish';
@@ -12,8 +12,7 @@ adminEnrollmentRoutes.use('/admin/inscritos*', bodyLimit({ maxSize: 4000, onErro
 adminEnrollmentRoutes.use('/admin/inscritos*', async (c, next) => {
   const session = await getAdminSession(c.env, c.req.raw.headers);
   if (!session) return c.json({ error: 'Debes iniciar sesión como administrador.' }, 401);
-  const active = await c.env.cafe_cabra_agenda_db.prepare('SELECT activo FROM user WHERE id=?').bind(session.user.id).first<{ activo: number }>();
-  if (!active?.activo) return c.json({ error: 'Cuenta inactiva.' }, 401);
+  if (!(await usuarioActivo(c.env.cafe_cabra_agenda_db, session.user.id))) return c.json({ error: 'Cuenta inactiva.' }, 401);
   c.set('adminId', session.user.id);
   await next();
 });

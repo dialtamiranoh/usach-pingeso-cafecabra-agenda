@@ -1,15 +1,14 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppBindings } from '../config/bindings';
-import { getAdminSession } from './admin';
+import { getAdminSession, usuarioActivo } from './admin';
 import { inspectWebP, MAX_IMAGE_BYTES, imageUrl } from '../services/library-images';
 
 export const imageLibraryRoutes = new Hono<{ Bindings: AppBindings; Variables: { adminId: string } }>();
 imageLibraryRoutes.use('/admin/imagenes*', async (c, next) => {
   const session = await getAdminSession(c.env, c.req.raw.headers);
   if (!session) return c.json({ error: 'Debes iniciar sesión como administrador.' }, 401);
-  const active = await c.env.cafe_cabra_agenda_db.prepare('SELECT activo FROM user WHERE id=?').bind(session.user.id).first<{ activo: number }>();
-  if (!active?.activo) return c.json({ error: 'Cuenta inactiva.' }, 401);
+  if (!(await usuarioActivo(c.env.cafe_cabra_agenda_db, session.user.id))) return c.json({ error: 'Cuenta inactiva.' }, 401);
   if (!['GET', 'HEAD'].includes(c.req.method)) {
     const origin = c.req.header('origin');
     if (origin && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(s => s.trim()).includes(origin))
