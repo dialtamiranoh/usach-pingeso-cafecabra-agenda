@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { TIPOS_CUENTA, INSTITUCIONES_FINANCIERAS, type TipoInstitucionFinanciera } from '@cafecabra/shared';
 import { GRUPOS_CONFIG, leerConfiguracion, guardarConfiguracion } from '../features/admin/configuracion';
 import { ActionButton } from '../components/ActionButton';
-import { EstadoBadge } from '../components/EstadoBadge';
 import { Alert } from '../components/Alert';
 
 const CAMPO = 'mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
@@ -50,10 +49,6 @@ export function ConfiguracionPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-end gap-4">
-        {entorno && <EstadoBadge estado={esProd ? 'Producción' : 'Desarrollo'} tono={esProd ? 'peligro' : 'info'} />}
-      </div>
-
       {cargando && <p className="text-sm text-[#6b6b6b]">Cargando configuración...</p>}
       {error && cargando && <Alert variant="error">{error}</Alert>}
 
