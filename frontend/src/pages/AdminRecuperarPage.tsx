@@ -14,7 +14,7 @@ export function AdminRecuperarPage() {
 
 const cardClass = 'mx-auto w-full max-w-md space-y-4 rounded-lg border border-[#e5e5e5] bg-white px-6 pb-6 pt-8';
 const inputClass = 'mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
-const botonClass = 'block w-full rounded-lg border border-[#111111] bg-[#111111] px-12 py-3 text-sm font-medium text-white transition-colors hover:bg-transparent hover:text-[#111111] disabled:opacity-60';
+const botonClass = 'block w-full rounded-lg border border-[#111111] bg-[#111111] px-12 py-3 text-sm font-medium !text-white transition-colors hover:bg-transparent hover:!text-[#111111] disabled:opacity-60';
 
 function Marco({ children }: { children: React.ReactNode }) {
   return <div className="min-h-screen grid place-items-center bg-[#f5f5f4] font-sans p-6">{children}</div>;
