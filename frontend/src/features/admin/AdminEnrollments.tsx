@@ -260,8 +260,8 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
 
         {(detail.comprobantes.length > 0 || (detail.paid && detail.canConfirm)) && <section className="space-y-2 rounded-lg border border-[#e5e5e5] p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-[#111111]"><FaReceipt aria-hidden="true" /> Comprobantes recibidos</h3>
-          <p className="text-xs text-[#6b6b6b]">Transferencias que llegaron a pagos@cafecabra.cl y calzan con esta inscripción por correo o monto. Revisa el monto, el banco y la cuenta de destino antes de asociar.</p>
-          {!comprobantesVisibles.length && <p className={NOTA}>Aún no se recibió ningún comprobante que calce con esta inscripción. Puedes confirmar el pago manualmente si lo validaste por otra vía.</p>}
+          <p className="text-xs text-[#6b6b6b]">Transferencias recibidas en pagos@cafecabra.cl que aún no se asocian a ninguna inscripción. Las que calzan por correo o monto aparecen primero. Revisa el monto, el banco y la cuenta de destino antes de asociar.</p>
+          {!comprobantesVisibles.length && <p className={NOTA}>Aún no se recibió ningún comprobante sin asociar. Puedes confirmar el pago manualmente si lo validaste por otra vía.</p>}
           {comprobantesVisibles.length > 0 && <ul className="divide-y divide-[#f0efec]">
             {comprobantesVisibles.map(comprobante => <li key={comprobante.id} className="space-y-2 py-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
