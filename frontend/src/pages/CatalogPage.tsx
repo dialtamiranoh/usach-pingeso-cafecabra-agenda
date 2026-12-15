@@ -44,7 +44,6 @@ export function CatalogPage({ items: catalogItems, loading, error, retry }: { it
       <section id="inicio" aria-labelledby="hero-title" className="relative overflow-hidden border-b-[12px] border-[#e6bb08] bg-black">
         <HeroVideo />
         <div className="relative z-10 mx-auto flex min-h-[clamp(300px,50vh,460px)] max-w-5xl flex-col items-center justify-center gap-5 bg-gradient-to-b from-black/20 to-black/60 px-4 py-14 text-center">
-          <span className="inline-flex items-center rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white backdrop-blur-sm">Café Cabra Escuela</span>
           <h1 id="hero-title" className="max-w-3xl text-4xl font-bold leading-[1.05] tracking-tight text-white drop-shadow-lg sm:text-5xl lg:text-6xl">Aprende el arte del café.</h1>
           <p className="max-w-xl text-base leading-relaxed text-white/90 drop-shadow sm:text-lg">Descubre nuestros cursos y experiencias de café de especialidad. Aprende, practica y comparte tu pasión por el café.</p>
           <a href="#cursos" className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#e6bb08] px-5 py-2.5 text-sm font-semibold text-[#111111] transition-colors hover:bg-[#d4ab00]">Ver cursos y eventos <FaArrowRightLong aria-hidden="true" /></a>
