@@ -53,13 +53,13 @@ try {
   const empty = render([old, full, draft]);
   assert.ok(empty.includes('Próximamente, nuevos cursos y catas'));
   assert.ok(empty.includes('Por el momento no hay actividades con inscripciones disponibles.'));
-  assert.ok(!empty.includes('class="course-card"'));
+  assert.ok(!empty.includes('data-testid="course-card"'));
   assert.ok(!empty.includes('Ordenar por'));
   assert.ok(!empty.includes(old.title));
   const loaded = render([old, future, full, draft]);
   assert.ok(loaded.includes(future.title));
   for (const hidden of [old, full, draft]) assert.ok(!loaded.includes(hidden.title));
-  assert.equal((loaded.match(/class="course-card"/g) ?? []).length, 1);
+  assert.equal((loaded.match(/data-testid="course-card"/g) ?? []).length, 1);
   assert.ok(!loaded.includes('Próximamente, nuevos cursos y catas'));
   assert.ok(!render([], { loading: true }).includes('Próximamente, nuevos cursos y catas'));
   const failure = render([], { error: 'Error de prueba' });

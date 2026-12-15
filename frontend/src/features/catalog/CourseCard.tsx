@@ -14,7 +14,7 @@ function etiquetaCupos(item: CatalogItem): string {
 // imagen con badge de cupos, titulo + precio, bajada y boton de accion.
 export function CourseCard({ item, onSelect }: { item: CatalogItem; onSelect: (item: CatalogItem) => void }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#e5e5e5] bg-white transition-shadow hover:shadow-md">
+    <article data-testid="course-card" className="group flex flex-col overflow-hidden rounded-xl border border-[#e5e5e5] bg-white transition-shadow hover:shadow-md">
       <div className="relative">
         <ImageCarousel images={item.images} title={item.title} className="course-image" />
         <span className="absolute left-3 top-3 rounded-full bg-[#e6bb08] px-3 py-1 text-xs font-semibold text-[#111111]">{etiquetaCupos(item)}</span>
