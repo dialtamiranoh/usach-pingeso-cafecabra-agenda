@@ -52,7 +52,9 @@ export async function enrollmentDetail(db: D1Database, id: number): Promise<Admi
     db.prepare(`SELECT n.id,n.estado AS status,n.intentos AS attempts,n.asunto AS subject,n.mensaje AS message,n.enviado_en AS sentAt
       FROM notificaciones_reserva n JOIN reserva_decisiones d ON d.id=n.decision_id WHERE d.reserva_id=?`).bind(id).first<AdminEnrollmentDetail['notification']>(),
     // Comprobantes ya vinculados a esta reserva, más TODOS los pendientes sueltos (solo si la
-    // inscripción espera pago). Los que calzan por correo o monto se ordenan primero para la revisión.
+    // inscripción sigue activa esperando pago: RESERVADO). Una inscripción expirada, cancelada o
+    // confirmada solo muestra los comprobantes ya asociados; sin ninguno, no muestra nada.
+    // Los que calzan por correo o monto se ordenan primero para la revisión.
     db.prepare(`SELECT id,monto,banco_origen AS bank,cuenta_origen AS accountSuffix,cuenta_destino AS accountDestino,
         transaccion,remitente,estado,recibido_en AS receivedAt,(comprobante_key IS NOT NULL) AS hasFile
       FROM notificaciones_pago
@@ -61,7 +63,7 @@ export async function enrollmentDetail(db: D1Database, id: number): Promise<Admi
       ORDER BY (reserva_id=?1) DESC,
         ((?2<>'' AND instr(lower(remitente),lower(?2))>0) OR (?3 IS NOT NULL AND monto=?3)) DESC,
         recibido_en DESC LIMIT 50`)
-      .bind(id, row.email ?? '', montoMatch, Number(row.paid) ? 1 : 0).all<{ id: number; monto: number | null; bank: string | null; accountSuffix: string | null; accountDestino: string | null; transaccion: string | null; remitente: string | null; estado: 'PENDIENTE' | 'CONCILIADO'; receivedAt: number; hasFile: number }>(),
+      .bind(id, row.email ?? '', montoMatch, (row.status === 'RESERVADO' && Number(row.paid)) ? 1 : 0).all<{ id: number; monto: number | null; bank: string | null; accountSuffix: string | null; accountDestino: string | null; transaccion: string | null; remitente: string | null; estado: 'PENDIENTE' | 'CONCILIADO'; receivedAt: number; hasFile: number }>(),
   ]);
   const comprobantes = (comprobantesRes.results ?? []).map(c => ({
     id: c.id, monto: c.monto, bank: c.bank, accountSuffix: c.accountSuffix, accountDestino: c.accountDestino,
