@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { signInAdmin } from '../features/admin/useAdminSession';
 import { FaArrowLeftLong, FaKey } from 'react-icons/fa6';
+import { Alert } from '../components/Alert';
 
 // Login del panel, construido con el markup de formulario de HyperUI (card + inputs + botón
 // con hover invertido), adaptado a la paleta del panel: negro, blanco y acento #e6bb08.
@@ -65,7 +66,7 @@ export function AdminLoginPage({ onLoggedIn }: { onLoggedIn: () => void }) {
           />
         </div>
 
-        {error && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && <Alert variant="error">{error}</Alert>}
         <div className="text-right">
           <Link to="/admin/recuperar" className="inline-flex items-center gap-1 text-xs text-[#6b6b6b] hover:underline">
             <FaKey aria-hidden="true" /> ¿Olvidaste tu contraseña?

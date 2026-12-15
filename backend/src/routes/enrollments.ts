@@ -106,21 +106,28 @@ enrollmentRoutes.post('/inscripciones', async c => {
   const edition = await db.select().from(ediciones).where(and(eq(ediciones.id, editionId), eq(ediciones.eventoId, eventIdNum))).get();
   if (!edition) return c.json({ error: 'La fecha seleccionada no pertenece a esta actividad.' }, 400);
   const selectedDates = await c.env.cafe_cabra_agenda_db.prepare('SELECT fecha,horario FROM fechas WHERE edicion_id=? AND evento_id=? ORDER BY fecha,id').bind(editionId, eventIdNum).all<{ fecha: string; horario: string | null }>();
-  const code = `CC-${requestId.toUpperCase()}`;
+  // El codigo definitivo es un correlativo (id + base) que se asigna justo despues del INSERT, porque
+  // el id autoincremental recien existe ahi. La base evita que arranque en 1 y que delate el volumen.
+  const BASE_CODIGO = 100000;
+  // Codigo temporal unico para cumplir la restriccion UNIQUE durante el INSERT; se reemplaza por el
+  // correlativo apenas se conoce el id.
+  const codigoTemporal = `TMP-${requestId}`;
+  let code = '';
 
-  // Reintento idempotente: si el código ya existe y coincide, devolvemos su estado actual (sin reenviar correos).
+  // Reintento idempotente: si ya existe una reserva creada con este mismo request_id (el formulario
+  // reintentado), devolvemos su estado y su codigo actual sin reinsertar ni reenviar correos.
   const existing = await db.select({
-    eventoId: reservas.eventoId, edicionId: reservas.edicionId, correo: reservas.reservadoPorCorreo,
+    codigo: reservas.codigo, eventoId: reservas.eventoId, edicionId: reservas.edicionId, correo: reservas.reservadoPorCorreo,
     estado: reservas.estado, expiraEn: reservas.expiraEn, montoEsperado: reservas.montoEsperado,
-  }).from(reservas).where(eq(reservas.codigo, code)).get();
+  }).from(reservas).where(eq(reservas.requestId, requestId)).get();
   if (existing) {
     if (existing.edicionId !== editionId || String(existing.eventoId) !== eventId || existing.correo !== email || !['CONFIRMADO', 'RESERVADO'].includes(existing.estado)) {
       return c.json({ error: 'La solicitud ya fue utilizada.' }, 409);
     }
     if (existing.estado === 'RESERVADO') {
-      return c.json({ code, status: 'RESERVADO', eventId, editionId, transfer: await readTransfer(db, existing.montoEsperado ?? precio, toEpoch(existing.expiraEn)) });
+      return c.json({ code: existing.codigo, status: 'RESERVADO', eventId, editionId, transfer: await readTransfer(db, existing.montoEsperado ?? precio, toEpoch(existing.expiraEn)) });
     }
-    return c.json({ code, status: 'CONFIRMADO', eventId, editionId });
+    return c.json({ code: existing.codigo, status: 'CONFIRMADO', eventId, editionId });
   }
 
   if (edition.estado !== 'ABIERTO' || !selectedDates.results.length || selectedDates.results.some(day => !day.horario || !/^([01]\d|2[0-3]):[0-5]\d\s*[-–]\s*([01]\d|2[0-3]):[0-5]\d$/.test(day.horario) || day.horario.split(/\s*[-–]\s*/)[0] >= day.horario.split(/\s*[-–]\s*/)[1])) {
@@ -149,9 +156,9 @@ enrollmentRoutes.post('/inscripciones', async c => {
   if (!esPagado) {
     // ---- Flujo GRATIS: nace CONFIRMADO (INSERT atómico, sin sobreventa) ----
     const inserted = await db.all<{ id: number }>(sql`
-      INSERT OR IGNORE INTO reservas (evento_id, codigo, reservado_por_nombre, reservado_por_correo,
+      INSERT OR IGNORE INTO reservas (evento_id, codigo, request_id, reservado_por_nombre, reservado_por_correo,
         reservado_por_telefono, reservado_para_nombre, observaciones, estado, origen_confirmacion, confirmado_en, monto_esperado, edicion_id)
-      SELECT e.id, ${code}, ${name}, ${email}, ${phone}, ${name}, ${details}, 'CONFIRMADO', 'SISTEMA', unixepoch(), 0, ${editionId}
+      SELECT e.id, ${codigoTemporal}, ${requestId}, ${name}, ${email}, ${phone}, ${name}, ${details}, 'CONFIRMADO', 'SISTEMA', unixepoch(), 0, ${editionId}
       FROM eventos e JOIN tipo_evento t ON t.id=e.tipo_evento_id JOIN ubicaciones u ON u.id=e.ubicacion_id JOIN ediciones d ON d.evento_id=e.id
       WHERE e.id=${eventIdNum} AND d.id=${editionId} AND d.estado='ABIERTO' AND e.estado='ABIERTO' AND t.requiere_pago=0 AND e.precio=0 AND t.activo=1 AND u.activo=1
         AND (e.cierre_inscripcion_en IS NULL OR e.cierre_inscripcion_en>unixepoch())
@@ -165,14 +172,15 @@ enrollmentRoutes.post('/inscripciones', async c => {
       RETURNING id
     `);
     if (inserted.length === 0) {
-      const replay = await db.select({ id: reservas.id }).from(reservas)
-        .where(and(eq(reservas.codigo, code), eq(reservas.eventoId, eventIdNum), eq(reservas.edicionId, editionId), eq(reservas.reservadoPorCorreo, email))).get();
-      if (replay) return c.json({ code, status: 'CONFIRMADO', eventId, editionId });
+      // El reintento idempotente ya se resolvió arriba por request_id; si llegamos aquí sin insertar,
+      // es porque no hay cupo, el evento no está disponible o ya existe una inscripción con estos datos.
       return c.json({ error: 'No pudimos inscribirte: el evento no está disponible, no quedan cupos o ya existe una inscripción con tus datos.' }, 409);
     }
+    code = `${inserted[0].id + BASE_CODIGO}`;
+    await c.env.cafe_cabra_agenda_db.prepare('UPDATE reservas SET codigo=? WHERE id=?').bind(code, inserted[0].id).run();
     await notify({ paid: false });
-    await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, ts: Date.now() });
-    await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`);
+    await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, reservaId: inserted[0].id, ts: Date.now() });
+    await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`, inserted[0].id);
     await avisarCupoCompleto(c.env.cafe_cabra_agenda_db, eventIdNum, editionId, titulo);
     return c.json({ code, status: 'CONFIRMADO', eventId, editionId }, 201);
   }
@@ -198,10 +206,10 @@ enrollmentRoutes.post('/inscripciones', async c => {
   const detailsPagado = JSON.stringify({ ...JSON.parse(details), tipoCuentaOrigen: accountType });
 
   const inserted = await db.all<{ id: number; expira_en: number }>(sql`
-    INSERT OR IGNORE INTO reservas (evento_id, codigo, reservado_por_nombre, reservado_por_correo,
+    INSERT OR IGNORE INTO reservas (evento_id, codigo, request_id, reservado_por_nombre, reservado_por_correo,
       reservado_por_telefono, reservado_por_rut, reservado_para_nombre, reservado_para_rut,
       banco_origen, cuenta_origen, observaciones, estado, expira_en, monto_esperado, edicion_id)
-        SELECT e.id, ${code}, ${titular}, ${email}, ${phone}, ${payerRut}, ${name}, ${payerRut}, ${originBank}, ${accountLastFour}, ${detailsPagado}, 'RESERVADO',
+        SELECT e.id, ${codigoTemporal}, ${requestId}, ${titular}, ${email}, ${phone}, ${payerRut}, ${name}, ${payerRut}, ${originBank}, ${accountLastFour}, ${detailsPagado}, 'RESERVADO',
       unixepoch() + COALESCE((SELECT CAST(valor AS INTEGER) FROM configuracion WHERE clave='pago:plazo_horas'), 12) * 3600, ${precio}, ${editionId}
     FROM eventos e JOIN tipo_evento t ON t.id=e.tipo_evento_id JOIN ubicaciones u ON u.id=e.ubicacion_id JOIN ediciones d ON d.evento_id=e.id
     WHERE e.id=${eventIdNum} AND d.id=${editionId} AND d.estado='ABIERTO' AND e.estado='ABIERTO' AND t.requiere_pago=1 AND e.precio>0 AND t.activo=1 AND u.activo=1
@@ -217,16 +225,17 @@ enrollmentRoutes.post('/inscripciones', async c => {
   `);
 
   if (inserted.length === 0) {
-    const replay = await db.select({ expiraEn: reservas.expiraEn, montoEsperado: reservas.montoEsperado }).from(reservas)
-      .where(and(eq(reservas.codigo, code), eq(reservas.eventoId, eventIdNum), eq(reservas.edicionId, editionId), eq(reservas.reservadoPorCorreo, email), eq(reservas.estado, 'RESERVADO'))).get();
-    if (replay) return c.json({ code, status: 'RESERVADO', eventId, editionId, transfer: await readTransfer(db, replay.montoEsperado ?? precio, toEpoch(replay.expiraEn)) });
+    // El reintento idempotente ya se resolvió arriba por request_id; aquí es falta de cupo,
+    // evento no disponible o una inscripción existente con estos datos.
     return c.json({ error: 'No pudimos crear tu reserva: el evento no está disponible, no quedan cupos o ya existe una inscripción con tus datos.' }, 409);
   }
 
+  code = `${inserted[0].id + BASE_CODIGO}`;
+  await c.env.cafe_cabra_agenda_db.prepare('UPDATE reservas SET codigo=? WHERE id=?').bind(code, inserted[0].id).run();
   const transfer = await readTransfer(db, precio, inserted[0].expira_en);
     await notify({ paid: true, transfer, payer: { rut: payerRut, bank: originBank, accountType, account: accountLastFour } });
-  await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, ts: Date.now() });
-  await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`);
+  await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, reservaId: inserted[0].id, ts: Date.now() });
+  await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`, inserted[0].id);
   await avisarCupoCompleto(c.env.cafe_cabra_agenda_db, eventIdNum, editionId, titulo);
   return c.json({ code, status: 'RESERVADO', eventId, editionId, transfer }, 201);
 });

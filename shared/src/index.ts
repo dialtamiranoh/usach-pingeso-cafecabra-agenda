@@ -128,6 +128,7 @@ export interface RealtimeEvento {
   eventId?: string;       // Evento afectado, cuando aplica.
   titulo?: string;        // Nombre del curso/evento, para mostrar en la notificación.
   detalle?: string;       // Texto corto para la campanita (ej. nombre del inscrito).
+  reservaId?: number;     // Reserva relacionada, para abrir el detalle exacto desde la campanita.
   ts: number;             // epoch en ms del momento del evento.
 }
 

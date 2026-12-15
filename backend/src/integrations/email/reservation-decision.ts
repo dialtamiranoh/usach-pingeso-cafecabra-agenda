@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import { REMITENTE, esc, fechaLarga, layout, encabezado, dataCard, callout, signoffCliente, textoAParrafo } from './plantilla';
+import { REMITENTE, esc, fechaLarga, layout, encabezado, dataCard, callout, signoffCliente, textoAParrafo, fmtCodigo } from './plantilla';
 import { crearNotificacionD1 } from '../../services/notificaciones';
 
 export type DecisionEmailSender = (mail: { to: string; subject: string; text: string; html?: string; key: string }) => Promise<string>;
@@ -23,7 +23,7 @@ function decisionHtml(d: DecisionData): string {
   const fechas = d.dates.length
     ? dataCard('Fechas de tu inscripción', d.dates.map(x => [fechaLarga(x.date), x.schedule ?? 'Horario por confirmar']))
     : '';
-  const reserva = dataCard('Tu reserva', [['Código', d.code]]);
+  const reserva = dataCard('Tu reserva', [['Código', fmtCodigo(d.code)]]);
   const motivo = !confirm && d.motivo ? dataCard('Motivo de la cancelación', [['Motivo', d.motivo]]) : '';
   const aviso = confirm
     ? callout('¡Te esperamos! ☕ Guarda tu código de reserva por si necesitas contactarnos.')

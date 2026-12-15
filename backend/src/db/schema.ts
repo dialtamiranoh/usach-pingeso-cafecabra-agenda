@@ -262,6 +262,12 @@ export const bibliotecaImagenes = sqliteTable("biblioteca_imagenes", {
   creadoEn: integer("creado_en", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
 });
 
+// Fotografías seleccionadas para el carrusel del inicio, independientes de los eventos.
+export const galeriaExperiencias = sqliteTable("galeria_experiencias", {
+  imagenId: text("imagen_id").primaryKey().references(() => bibliotecaImagenes.id),
+  orden: integer("orden").notNull().default(0),
+});
+
 export const eventoMedia = sqliteTable("evento_media", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   eventoId: integer("evento_id")
@@ -320,6 +326,9 @@ export const reservas = sqliteTable(
       () => opcionesAlimentarias.id,
     ), // nullable (RN-34)
     codigo: text("codigo").notNull().unique(),
+    // Clave de idempotencia del envío (el cliente la manda por intento). Permite distinguir un
+    // reintento del mismo formulario (devuelve la reserva existente) de un duplicado real.
+    requestId: text("request_id"),
     montoEsperado: integer("monto_esperado"), // Precio acordado al crear la inscripción; NULL en reservas anteriores.
     edicionId: text("edicion_id").references(() => ediciones.id),
 
@@ -439,8 +448,9 @@ export const notificacion = sqliteTable("notificacion", {
   texto: text("texto").notNull(),
   creadaEn: integer("creada_en", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
   leidaEn: integer("leida_en", { mode: "timestamp" }),
+  // Id de la reserva relacionada, cuando la notificación es sobre una inscripción concreta.
+  referenciaId: integer("referencia_id"),
 });
-
 /* ────────────────────────────────────────────────────────────────────────
    CERTIFICADOS
    Uno por reserva confirmada de un evento con `incluye_certificado`. Guarda una

@@ -18,6 +18,33 @@ export interface CatalogItem extends Omit<CatalogEvent, 'image'> {
   sessions: BookingSession[];
 }
 
+const chileClock = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+// Solo para el listado del inicio. Conserva los datos de otras ediciones para
+// no interrumpir el detalle ni una inscripción que ya se esté revisando.
+export function availableCatalogSessions(item: CatalogItem, now = new Date()): BookingSession[] {
+  if (item.status !== 'ABIERTO') return [];
+  const parts = Object.fromEntries(chileClock.formatToParts(now).map(part => [part.type, part.value]));
+  const localNow = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  return item.sessions.filter(session => {
+    if (session.remainingSeats <= 0 || !session.days.length) return false;
+    // Una edición de varias jornadas se toma completa: no se ofrece si ya comenzó.
+    const first = session.days.map(day => `${day.date}T${day.startTime}`).sort()[0];
+    return first > localNow;
+  });
+}
+
+export function isCatalogItemAvailable(item: CatalogItem, now = new Date()): boolean {
+  return availableCatalogSessions(item, now).length > 0;
+}
+
+export function firstAvailableCatalogDate(item: CatalogItem, now = new Date()): string {
+  return availableCatalogSessions(item, now).map(session => session.date).sort()[0] ?? '9999-12-31';
+}
+
 // Primera fecha del evento (AAAA-MM-DD) para ordenar el catálogo; sin fechas, va al final.
 export function primeraFechaCatalogo(event: Pick<CatalogEvent, 'editions'>): string {
   const fechas = (event.editions ?? []).flatMap(ed => ed.dates.map(d => d.date)).filter(Boolean).sort();

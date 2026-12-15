@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ActionButton } from '../components/ActionButton';
+import { Alert } from '../components/Alert';
 import { EventImages, type SelectedImage } from '../features/admin/EventImages';
 import { listarMantenedor, type Registro } from '../features/admin/mantenedores';
 import { useRealtime } from '../features/admin/useRealtime';
@@ -316,7 +317,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
         <ActionButton variant="crear" label="Nuevo evento" onClick={abrirNuevo} />
       </div>
 
-      {mensaje && <p className="rounded-md bg-[#e7f4ea] px-3 py-2 text-sm text-[#1a7f37]" role="status">{mensaje}</p>}
+      {mensaje && <Alert variant="success">{mensaje}</Alert>}
 
       {formAbierto && (
         <form onSubmit={guardar} className="min-w-0 space-y-6 rounded-lg border border-[#e5e5e5] bg-white p-4 sm:p-6">
@@ -348,7 +349,13 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
             </div>
             <div className="md:col-span-2">
               <label className={CLASE_LABEL} htmlFor="evento-descripcion">Descripción <span className="text-[#9a9a9a]">(opcional)</span></label>
-              <textarea id="evento-descripcion" rows={3} value={form.descripcion} onChange={e => actualizar('descripcion', e.target.value)} className={CLASE_INPUT} />
+              <textarea id="evento-descripcion" rows={6} value={form.descripcion} onChange={e => actualizar('descripcion', e.target.value)} className={CLASE_INPUT}
+                aria-describedby="evento-descripcion-ayuda" placeholder={'Una experiencia práctica para descubrir el café.\n\nDurante el curso aprenderás:\n• Técnicas de preparación\n• Análisis de aromas y sabores'} />
+              <div id="evento-descripcion-ayuda" className="mt-2 space-y-1 text-xs leading-relaxed text-[#6b6b6b]">
+                <p>La primera línea se mostrará también como resumen del curso. Usa saltos de línea para separar el contenido y una línea en blanco entre párrafos.</p>
+                <p>Para crear una lista, comienza cada elemento en una línea nueva con •, - o ✓. El formato se aplicará automáticamente en el detalle público.</p>
+                <p>Evita escribir fechas, horarios y cupos en la descripción; esa información se mostrará desde el calendario de disponibilidad.</p>
+              </div>
             </div>
             <div>
               <label className={CLASE_LABEL} htmlFor="evento-precio">Precio en pesos {exigePago ? '*' : form.tipoEventoId ? <span className="text-[#9a9a9a]">(0 si es gratuita, el pago no se exige antes de inscribirse)</span> : null}</label>
@@ -361,7 +368,9 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
             </div>
             <div className="md:col-span-2">
               <label className={CLASE_LABEL} htmlFor="evento-incluye">Qué incluye <span className="text-[#9a9a9a]">(opcional)</span></label>
-              <input id="evento-incluye" type="text" value={form.incluye} onChange={e => actualizar('incluye', e.target.value)} className={CLASE_INPUT} />
+              <textarea id="evento-incluye" rows={4} value={form.incluye} onChange={e => actualizar('incluye', e.target.value)} className={CLASE_INPUT}
+                aria-describedby="evento-incluye-ayuda" placeholder={'Materiales para las prácticas\nCoffee break\nMerch Café Cabra'} />
+              <p id="evento-incluye-ayuda" className="mt-2 text-xs leading-relaxed text-[#6b6b6b]">Escribe un elemento por línea o sepáralos con punto y coma (;). Cada elemento aparecerá en una lista dentro de “Tu experiencia incluye”. Para indicar el certificado, utiliza la casilla “Incluye certificado”.</p>
             </div>
             <label className="flex items-center gap-2 text-sm text-[#111111]">
               <input type="checkbox" checked={form.controlaCupo} onChange={e => actualizar('controlaCupo', e.target.checked)} />
@@ -475,7 +484,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
             <ActionButton type="button" variant="crear" label="Agregar edición" onClick={() => setForm(previo => ({ ...previo, ediciones: [...previo.ediciones, nuevaEdicion()] }))} />
           </div>
 
-          {errorForm && <p className="text-sm text-[#b3261e]" role="alert">{errorForm}</p>}
+          {errorForm && <Alert variant="error">{errorForm}</Alert>}
           {/* Dentro de un formulario el navegador trata como envío a todo botón que no declara su
               tipo, y ActionButton no lo define por defecto, por lo que cada botón que no debe guardar
               el evento lleva type="button". Sin esto, Agregar jornada o Cerrar evento también enviaban
@@ -501,7 +510,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
       {/* Listado */}
       <div className="rounded-lg border border-[#e5e5e5] bg-white p-6">
         {cargando && <TableSkeleton rows={5} cols={5} />}
-        {error && !cargando && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && !cargando && <Alert variant="error">{error}</Alert>}
         {!cargando && !error && (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y-2 divide-[#e5e5e5] text-sm">

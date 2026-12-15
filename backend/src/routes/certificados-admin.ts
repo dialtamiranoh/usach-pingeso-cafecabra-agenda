@@ -3,7 +3,7 @@ import type { Context, Next } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { zipSync } from 'fflate';
 import type { AppBindings } from '../config/bindings';
-import { getAdminSession } from './admin';
+import { getAdminSession, usuarioActivo } from './admin';
 import {
   CertificadoError, MAX_CSV, certificateByReserva, emitirUno, envioAutomatico, exportarCsv, filtroCertificados, fijarEnvioAutomatico,
   getCertificate, getCertificateRow, infoReserva, listCertificates, SELECT, verifyCertificate, type CertRow,
@@ -22,8 +22,7 @@ certificadoAdminRoutes.use('/admin/asistencia*', bodyLimit({ maxSize: 60000, onE
 async function soloAdmin(c: Context<{ Bindings: AppBindings; Variables: { adminId: string } }>, next: Next) {
   const session = await getAdminSession(c.env, c.req.raw.headers);
   if (!session) return c.json({ error: 'Debes iniciar sesión como administrador.' }, 401);
-  const active = await c.env.cafe_cabra_agenda_db.prepare('SELECT activo FROM user WHERE id=?').bind(session.user.id).first<{ activo: number }>();
-  if (!active?.activo) return c.json({ error: 'Cuenta inactiva.' }, 401);
+  if (!(await usuarioActivo(c.env.cafe_cabra_agenda_db, session.user.id))) return c.json({ error: 'Cuenta inactiva.' }, 401);
   c.set('adminId', session.user.id);
   // Las cookies de sesión no autorizan peticiones de otros sitios.
   if (c.req.method !== 'GET') {

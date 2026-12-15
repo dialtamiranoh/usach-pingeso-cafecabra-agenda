@@ -3,15 +3,17 @@ import { FaMagnifyingGlass } from 'react-icons/fa6';
 import type { AdminPago, AdminPagoList } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { TableSkeleton } from '../../components/Skeleton';
+import { EstadoBadge, type EstadoTono } from '../../components/EstadoBadge';
+import { StatusTabs } from '../../components/StatusTabs';
+import { Alert } from '../../components/Alert';
 
-const CAMPO = 'w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
 const dateTime = (value: number | null) => value ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000)) : 'Sin fecha';
 const ult4 = (value: string | null) => value ? `---- ${value.slice(-4)}` : 'No detectada';
 
-function badge(pago: AdminPago): { texto: string; clase: string } {
-  if (pago.estado === 'CONCILIADO') return { texto: 'Conciliado', clase: 'bg-[#e7f4ea] text-[#1a7f37]' };
-  if (pago.reservaId) return { texto: 'Pendiente', clase: 'bg-[#fdf3c9] text-[#7a6200]' };
-  return { texto: 'Sin asociar', clase: 'bg-[#fde8e8] text-[#b3261e]' };
+function badge(pago: AdminPago): { texto: string; tono: EstadoTono } {
+  if (pago.estado === 'CONCILIADO') return { texto: 'Conciliado', tono: 'exito' };
+  if (pago.reservaId) return { texto: 'Pendiente', tono: 'acento' };
+  return { texto: 'Sin asociar', tono: 'peligro' };
 }
 
 export function AdminPagos({ refreshKey }: { refreshKey: number }) {
@@ -33,22 +35,17 @@ export function AdminPagos({ refreshKey }: { refreshKey: number }) {
   }, [estado, refreshKey]);
 
   return <section aria-label="Pagos" className="space-y-6">
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border border-[#e5e5e5] bg-white p-4">
-      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
-        <span className="font-medium text-[#111111]">Estado</span>
-        <select className={CAMPO} value={estado} onChange={event => setEstado(event.target.value)}>
-          <option value="">Todos los comprobantes</option>
-          <option value="PENDIENTE">Pendientes</option>
-          <option value="CONCILIADO">Conciliados</option>
-          <option value="HUERFANO">Sin asociar</option>
-        </select>
-      </label>
-    </div>
+    <StatusTabs
+      ariaLabel="Filtrar comprobantes por estado"
+      value={estado}
+      onChange={setEstado}
+      tabs={[{ value: '', label: 'Todos' }, { value: 'PENDIENTE', label: 'Pendientes' }, { value: 'CONCILIADO', label: 'Conciliados' }, { value: 'HUERFANO', label: 'Sin asociar' }]}
+    />
 
     <p className="text-sm text-[#6b6b6b]">Comprobantes recibidos en pagos@cafecabra.cl. Los "sin asociar" son transferencias que llegaron pero no calzaron con ninguna inscripción; revísalos para no perder pagos.</p>
 
     {loading && <TableSkeleton rows={6} cols={5} />}
-    {error && !loading && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
+    {error && !loading && <Alert variant="error">{error}</Alert>}
 
     {items && !loading && !error && (items.length === 0
       ? <p className="rounded-lg border border-[#e5e5e5] bg-white p-6 text-center text-sm text-[#9a9a9a]">No hay comprobantes para este filtro.</p>
@@ -58,7 +55,7 @@ export function AdminPagos({ refreshKey }: { refreshKey: number }) {
             return <li key={pago.id} className="space-y-2 rounded-lg border border-[#e5e5e5] bg-white p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium text-[#111111]">{pago.monto != null ? formatMonto(Math.round(pago.monto)) : 'Monto no detectado'}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${marca.clase}`}>{marca.texto}</span>
+                <EstadoBadge estado={marca.texto} tono={marca.tono} />
               </div>
               <dl className="grid gap-x-4 gap-y-0.5 text-xs text-[#6b6b6b] sm:grid-cols-2">
                 <div><span className="text-[#9a9a9a]">Banco: </span>{pago.bancoOrigen || 'No detectado'}</div>

@@ -47,7 +47,7 @@ try {
   master = await state(1);
   assert.deepEqual(master.editions.map(edition => edition.remainingSeats), [0, 1], 'El día 14 no descuenta cupos del 21');
   const day21 = payload(1, 'fecha-2');
-  await book(day21); // Mismo correo y RUT, diferente edición: permitido.
+  const day21Result = await book(day21); // Mismo correo y RUT, diferente edición: permitido.
   assert.equal((await send(payload(1, 'fecha-1', 'otro@example.com'))).status, 409);
   assert.equal((await send({ ...day14, editionId: 'fecha-2' })).status, 409, 'No reutiliza una solicitud para otra edición');
   const missing = payload(1, 'fecha-1'); delete missing.editionId;
@@ -62,7 +62,7 @@ try {
   await decideReservation(db, firstId, 'owner', { requestId: crypto.randomUUID(), action: 'CANCELAR', reason: 'Prueba de liberación de cupos.', paymentVerified: false });
   assert.deepEqual((await state(1)).editions.map(edition => edition.remainingSeats), [1, 0]);
   await book(payload(1, 'fecha-1'));
-  const day21Id = (await db.prepare('SELECT id FROM reservas WHERE codigo=?').bind(`CC-${day21.requestId.toUpperCase()}`).first()).id;
+  const day21Id = (await db.prepare('SELECT id FROM reservas WHERE codigo=?').bind(day21Result.code).first()).id;
   const confirmed = await decideReservation(db, day21Id, 'owner', { requestId: crypto.randomUUID(), action: 'CONFIRMAR', reason: '', paymentVerified: true });
   assert.equal(confirmed.detail.dates.length, 1);
   assert.equal(confirmed.detail.dates[0].date, '2026-12-21');

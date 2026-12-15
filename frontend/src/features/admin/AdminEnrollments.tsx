@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowLeftLong, FaReceipt } from 'react-icons/fa6';
+import { FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaArrowLeftLong, FaReceipt } from 'react-icons/fa6';
 import type { AdminEnrollmentDetail, AdminEnrollmentList, ReservationStatus } from '@cafecabra/shared';
 import { formatMonto } from './useAdminPanel';
 import { formatSessionDate } from '../booking/booking-data';
 import { EstadoBadge } from '../../components/EstadoBadge';
 import { ActionButton } from '../../components/ActionButton';
+import { Alert } from '../../components/Alert';
+import { btnPrimario, btnUtil } from '../../components/buttonStyles';
+import { StatusTabs } from '../../components/StatusTabs';
+import { Modal } from '../../components/Modal';
 import { TableSkeleton } from '../../components/Skeleton';
 import { EnrollmentCertificate } from './EnrollmentCertificate';
 import { CertificateCells } from './CertificateCell';
@@ -15,8 +19,6 @@ const dateTime = (value: number | null) => value ? new Intl.DateTimeFormat('es-C
 
 // Clases reutilizadas en la pantalla, alineadas con el resto del panel (Tailwind / HyperUI).
 const CAMPO = 'w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
-const BTN_UTIL = 'inline-flex items-center justify-center gap-2 rounded-md border border-[#d4d4d4] px-3 py-1.5 text-sm font-medium text-[#111111] transition-colors hover:bg-[#f5f5f4] disabled:cursor-not-allowed disabled:opacity-50';
-const BTN_PRIMARIO = 'inline-flex items-center justify-center gap-2 rounded-md bg-[#111111] px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-black disabled:opacity-50';
 const NOTA = 'rounded-md bg-[#fdf3c9] px-3 py-2 text-xs text-[#7a6200]';
 
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -33,11 +35,11 @@ function Dato({ termino, children }: { termino: string; children: ReactNode }) {
   </div>;
 }
 
-export function AdminEnrollments({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
-  return <EnrollmentsList refreshKey={refreshKey} onChanged={onChanged} />;
+export function AdminEnrollments({ refreshKey, onChanged, openId, onOpened }: { refreshKey: number; onChanged: () => void; openId?: number | null; onOpened?: () => void }) {
+  return <EnrollmentsList refreshKey={refreshKey} onChanged={onChanged} openId={openId} onOpened={onOpened} />;
 }
 
-function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
+function EnrollmentsList({ refreshKey, onChanged, openId, onOpened }: { refreshKey: number; onChanged: () => void; openId?: number | null; onOpened?: () => void }) {
   const [data, setData] = useState<AdminEnrollmentList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -47,6 +49,10 @@ function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChan
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  // Abre el detalle de una inscripción puntual cuando se llega desde una notificación de la campanita.
+  // El dashboard re-monta este componente (key) en cada notificación, así que basta el efecto de
+  // montaje; luego avisa con onOpened para que el dashboard limpie el id y no se reabra al navegar.
+  useEffect(() => { if (openId != null) { setSelectedId(openId); onOpened?.(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError('');
@@ -59,23 +65,22 @@ function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChan
   }, [status, query, page, revision, refreshKey]);
 
   return <section aria-label="Inscritos" className="space-y-6">
+    <StatusTabs
+      ariaLabel="Filtrar inscripciones por estado"
+      value={status}
+      onChange={value => { setStatus(value); setPage(1); }}
+      tabs={[{ value: '', label: 'Todas' }, ...Object.entries(LABELS).map(([value, label]) => ({ value, label }))]}
+    />
     <form className="flex flex-wrap items-end gap-3 rounded-lg border border-[#e5e5e5] bg-white p-4" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(search.trim()); }}>
-      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
-        <span className="font-medium text-[#111111]">Estado</span>
-        <select className={CAMPO} value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
-          <option value="">Todas las inscripciones</option>
-          {Object.entries(LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
       <label className="flex min-w-0 basis-full flex-1 flex-col gap-1 text-sm sm:min-w-[240px] sm:basis-auto">
         <span className="font-medium text-[#111111]">Buscar</span>
         <input className={CAMPO} value={search} maxLength={120} onChange={event => setSearch(event.target.value)} placeholder="Nombre, correo, actividad o código" />
       </label>
-      <button className={BTN_PRIMARIO} type="submit"><FaMagnifyingGlass aria-hidden="true" /> Buscar</button>
+      <button className={btnPrimario} type="submit"><FaMagnifyingGlass aria-hidden="true" /> Buscar</button>
     </form>
 
     {loading && <TableSkeleton rows={6} cols={7} />}
-    {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
+    {error && <Alert variant="error">{error}</Alert>}
 
     {data && !error && <div className="space-y-4">
       <p className="text-sm text-[#6b6b6b]">{data.total} {data.total === 1 ? 'inscripción' : 'inscripciones'}</p>
@@ -109,9 +114,9 @@ function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChan
       </div>
       {!data.items.length && !loading && <p className="text-sm text-[#9a9a9a]">No hay inscripciones para esta búsqueda.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" className={BTN_UTIL} disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><FaChevronLeft aria-hidden="true" /> Anterior</button>
+        <button type="button" className={btnUtil} disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><FaChevronLeft aria-hidden="true" /> Anterior</button>
         <span className="order-first w-full text-center text-sm text-[#6b6b6b] sm:order-none sm:w-auto">Página {page} de {Math.max(1, Math.ceil(data.total / data.pageSize))}</span>
-        <button type="button" className={BTN_UTIL} disabled={page * data.pageSize >= data.total || loading} onClick={() => setPage(value => value + 1)}>Siguiente <FaChevronRight aria-hidden="true" /></button>
+        <button type="button" className={btnUtil} disabled={page * data.pageSize >= data.total || loading} onClick={() => setPage(value => value + 1)}>Siguiente <FaChevronRight aria-hidden="true" /></button>
       </div>
     </div>}
 
@@ -120,7 +125,6 @@ function EnrollmentsList({ refreshKey, onChanged }: { refreshKey: number; onChan
 }
 
 function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<AdminEnrollmentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -136,7 +140,6 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
   const [linkVerified, setLinkVerified] = useState(false);
   const linkRequestId = useRef(crypto.randomUUID());
   const [revirtiendo, setRevirtiendo] = useState(false);
-  useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
     const controller = new AbortController();
     api<AdminEnrollmentDetail>(`/api/admin/inscritos/${id}`, { signal: controller.signal })
@@ -219,19 +222,11 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
   const comprobantes = detail?.comprobantes ?? [];
   const comprobantesVisibles = comprobantes.some(c => c.estado === 'CONCILIADO') ? comprobantes.filter(c => c.estado === 'CONCILIADO') : comprobantes;
 
-  return <dialog ref={dialog} aria-labelledby="enrollment-detail-title" onClose={onClose} onCancel={event => { if (pending) event.preventDefault(); }}
-    className="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-lg bg-white p-0 backdrop:bg-black/50">
-    <div className="flex max-h-[85dvh] flex-col">
-      <div className="flex items-start justify-between gap-4 border-b border-[#e5e5e5] bg-white px-4 py-3 sm:px-6">
-        <h2 id="enrollment-detail-title" className="text-lg font-semibold text-[#111111]">Detalle de inscripción</h2>
-        <button type="button" aria-label="Cerrar detalle" disabled={pending} onClick={() => dialog.current?.close()}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md p-1 text-[#6b6b6b] transition-colors hover:bg-[#f5f5f4] disabled:opacity-50"><FaXmark aria-hidden="true" className="size-5" /></button>
-      </div>
-      <div className="space-y-5 overflow-y-auto p-4 sm:p-6">
+  return <Modal titleId="enrollment-detail-title" title="Detalle de inscripción" onClose={onClose} busy={pending} closeLabel="Cerrar detalle" maxWidth="max-w-2xl">
 
       {loading && <p role="status" className="text-sm text-[#6b6b6b]">Cargando detalle...</p>}
-      {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
-      {message && <p role="status" className="rounded-md bg-[#e7f4ea] px-3 py-2 text-sm text-[#1a7f37]">{message}</p>}
+      {error && <Alert variant="error">{error}</Alert>}
+      {message && <Alert variant="success">{message}</Alert>}
 
       {detail && <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -247,7 +242,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
               <Dato termino="Contacto / titular declarado">{detail.contact}</Dato>
               <Dato termino="Correo de notificación">{detail.email}</Dato>
               <Dato termino="Teléfono">{detail.phone || 'No informado'}</Dato>
-              <Dato termino="Código">{detail.code}</Dato>
+              <Dato termino="Código">{/^\d+$/.test(detail.code) ? `#${detail.code}` : detail.code}</Dato>
             </dl>
           </section>
           <section className="space-y-2">
@@ -271,7 +266,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
             {comprobantesVisibles.map(comprobante => <li key={comprobante.id} className="space-y-2 py-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium text-[#111111]">{comprobante.monto != null ? formatMonto(Math.round(comprobante.monto)) : 'Monto no detectado'}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${comprobante.estado === 'CONCILIADO' ? 'bg-[#e7f4ea] text-[#1a7f37]' : 'bg-[#fdf3c9] text-[#7a6200]'}`}>{comprobante.estado === 'CONCILIADO' ? 'Conciliado' : 'Pendiente'}</span>
+                <EstadoBadge estado={comprobante.estado} label={comprobante.estado === 'CONCILIADO' ? 'Conciliado' : 'Pendiente'} />
               </div>
               <dl className="grid gap-x-4 gap-y-0.5 text-xs text-[#6b6b6b] sm:grid-cols-2">
                 <div><span className="text-[#9a9a9a]">Banco: </span>{comprobante.bank || 'No detectado'}</div>
@@ -287,7 +282,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
                 <label className="flex items-start gap-2 text-sm text-[#111111]"><input type="checkbox" className="mt-0.5" checked={linkVerified} onChange={event => setLinkVerified(event.target.checked)} disabled={pending} /><span>Verifiqué este comprobante y que el monto corresponde a esta inscripción.</span></label>
                 <div className="flex flex-wrap gap-2">
                   <ActionButton variant="confirmarPago" label={pending ? 'Guardando...' : 'Asociar, confirmar y notificar'} type="submit" size="sm" disabled={pending} />
-                  <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setLinkId(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+                  <button type="button" className={btnUtil} disabled={pending} onClick={() => setLinkId(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
                 </div>
               </form>}
             </li>)}
@@ -339,7 +334,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
         </div>}
 
         {!action && detail.status === 'CONFIRMADO' && !revirtiendo && <div>
-          <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
+          <button type="button" className={btnUtil} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
         </div>}
 
         {revirtiendo && <form className="space-y-3 rounded-lg border border-[#e5e5e5] bg-[#faf9f7] p-4" onSubmit={revertir}>
@@ -347,7 +342,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
           <p className={NOTA}>La inscripción volverá a pendiente de pago (con un nuevo plazo) y el comprobante asociado quedará sin asociar para corregirlo. Úsalo solo para arreglar un pago conciliado por error.</p>
           <div className="flex flex-wrap gap-2">
             <ActionButton variant="cancelar" label={pending ? 'Procesando...' : 'Sí, deshacer conciliación'} type="submit" disabled={pending} />
-            <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setRevirtiendo(false)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+            <button type="button" className={btnUtil} disabled={pending} onClick={() => setRevirtiendo(false)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
           </div>
         </form>}
 
@@ -362,13 +357,11 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
               </label>}
           <div className="flex flex-wrap gap-2">
             <ActionButton variant={action === 'CONFIRMAR' ? 'confirmarPago' : 'cancelar'} label={pending ? 'Guardando...' : action === 'CONFIRMAR' ? 'Confirmar pago y notificar' : 'Cancelar reserva y notificar'} type="submit" disabled={pending} />
-            <button type="button" className={BTN_UTIL} disabled={pending} onClick={() => setAction(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
+            <button type="button" className={btnUtil} disabled={pending} onClick={() => setAction(null)}><FaArrowLeftLong aria-hidden="true" /> Volver</button>
           </div>
         </form>}
 
         {!detail.canConfirm && !detail.canCancel && !detail.decision && <p className={NOTA}>Esta inscripción ya está confirmada, cancelada o vencida. No se puede confirmar un pago para una reserva expirada.</p>}
       </div>}
-      </div>
-    </div>
-  </dialog>;
+  </Modal>;
 }

@@ -3,6 +3,7 @@ import { TIPOS_CUENTA, INSTITUCIONES_FINANCIERAS, type TipoInstitucionFinanciera
 import { GRUPOS_CONFIG, leerConfiguracion, guardarConfiguracion } from '../features/admin/configuracion';
 import { ActionButton } from '../components/ActionButton';
 import { EstadoBadge } from '../components/EstadoBadge';
+import { Alert } from '../components/Alert';
 
 const CAMPO = 'mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
 
@@ -54,7 +55,7 @@ export function ConfiguracionPage() {
       </div>
 
       {cargando && <p className="text-sm text-[#6b6b6b]">Cargando configuración...</p>}
-      {error && cargando && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+      {error && cargando && <Alert variant="error">{error}</Alert>}
 
       {!cargando && (
         <form onSubmit={guardar} className="space-y-6">
@@ -104,8 +105,8 @@ export function ConfiguracionPage() {
             </section>
           ))}
 
-          {ok && <p className="text-sm text-[#1a7f37]" role="status">{ok}</p>}
-          {error && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+          {ok && <Alert variant="success">{ok}</Alert>}
+          {error && <Alert variant="error">{error}</Alert>}
           <div className="flex flex-wrap items-center gap-3">
             <ActionButton variant="guardar" type="submit" loading={guardando} />
             {esProd && <p className="text-xs text-[#b3261e]">Estás editando la configuración de producción.</p>}

@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { AppBindings } from '../config/bindings';
 import { createDb } from '../db';
+import { user } from '../db/schema';
 import { createAuth } from '../auth';
 import type { AdminPanelResponse, AdminEventoProximo, AdminInscripcionReciente, AdminSemana, AdminEstadoConteo } from '@cafecabra/shared';
 
@@ -16,6 +17,13 @@ export async function getAdminSession(env: AppBindings, headers: Headers) {
   } catch {
     return null;
   }
+}
+
+// Indica si el usuario sigue activo. Reemplaza el SELECT crudo duplicado en las rutas admin.
+export async function usuarioActivo(database: D1Database, userId: string): Promise<boolean> {
+  const db = createDb(database);
+  const [fila] = await db.select({ activo: user.activo }).from(user).where(eq(user.id, userId)).limit(1);
+  return fila?.activo === true;
 }
 
 // Estado de sesión para el frontend. Responde 200 siempre, para que el guard no trate

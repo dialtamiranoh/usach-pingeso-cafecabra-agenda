@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FaXmark, FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaCertificate, FaDownload, FaArrowUpRightFromSquare, FaCircleCheck, FaCircleXmark, FaTriangleExclamation, FaPaperPlane } from 'react-icons/fa6';
+import { FaChevronLeft, FaChevronRight, FaMagnifyingGlass, FaCertificate, FaDownload, FaArrowUpRightFromSquare, FaCircleCheck, FaCircleXmark, FaTriangleExclamation, FaPaperPlane } from 'react-icons/fa6';
 import type { AdminCertificate, AdminCertificateList, CertificateVerification } from '@cafecabra/shared';
 import { TableSkeleton } from '../../components/Skeleton';
+import { Alert } from '../../components/Alert';
+import { Modal } from '../../components/Modal';
+import { btnPrimario, btnUtil } from '../../components/buttonStyles';
 
 const dateTime = (value: number) => new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(value * 1000));
 
 const CAMPO = 'w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
-const BTN_UTIL = 'inline-flex items-center justify-center gap-2 rounded-md border border-[#d4d4d4] px-3 py-1.5 text-sm font-medium text-[#111111] transition-colors hover:bg-[#f5f5f4] disabled:cursor-not-allowed disabled:opacity-50';
-const BTN_PRIMARIO = 'inline-flex items-center justify-center gap-2 rounded-md bg-[#111111] px-3 py-1.5 text-sm font-medium !text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-50';
 
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(url, { credentials: 'include', ...options });
@@ -114,9 +115,9 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e5e5e5] bg-white p-4 text-sm">
       {/* El envío automático por correo existe en el servidor pero está apagado: solo el administrador envía, con los botones. */}
       <p className="text-[#111111]">Correos enviados: <strong>{data ? `${data.emailsSent} de ${data.emailsTotal}` : '—'}</strong></p>
-      <button type="button" className={BTN_UTIL} disabled={busy} onClick={sendPending}>Enviar correos pendientes</button>
-      <a className={BTN_UTIL} href={`/api/admin/certificados/exportar.csv?${filtros}`}>Exportar CSV</a>
-      <a className={BTN_UTIL} href={`/api/admin/certificados/descargar.zip?${filtros}`} title="Hasta 100 certificados por descarga">Descargar ZIP</a>
+      <button type="button" className={btnUtil} disabled={busy} onClick={sendPending}>Enviar correos pendientes</button>
+      <a className={btnUtil} href={`/api/admin/certificados/exportar.csv?${filtros}`}>Exportar CSV</a>
+      <a className={btnUtil} href={`/api/admin/certificados/descargar.zip?${filtros}`} title="Hasta 100 certificados por descarga">Descargar ZIP</a>
     </div>
 
     {/* Comprobación de validez */}
@@ -127,9 +128,9 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
           <span className="font-medium text-[#111111]">Número de certificado</span>
           <input className={`${CAMPO} font-mono uppercase`} value={numero} maxLength={40} onChange={event => { setNumero(event.target.value); setVerification(null); setVerifyError(''); }} placeholder="CC20261207K7Q2M9" autoComplete="off" spellCheck={false} />
         </label>
-        <button type="submit" className={BTN_PRIMARIO} disabled={verifying || !numero.trim()}><FaCertificate aria-hidden="true" /> {verifying ? 'Comprobando...' : 'Comprobar'}</button>
+        <button type="submit" className={btnPrimario} disabled={verifying || !numero.trim()}><FaCertificate aria-hidden="true" /> {verifying ? 'Comprobando...' : 'Comprobar'}</button>
       </div>
-      {verifyError && <p role="alert" className="text-sm text-[#b3261e]">{verifyError}</p>}
+      {verifyError && <Alert variant="error">{verifyError}</Alert>}
       {verification && result && <div role="status" className={`space-y-2 rounded-lg border p-3 text-sm ${result.clase}`}>
         <p className="flex items-center gap-2 font-semibold"><result.Icon aria-hidden="true" /> {result.titulo}</p>
         <p>{result.detalle}</p>
@@ -137,7 +138,7 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
           <p><span className="text-[#6b6b6b]">Participante: </span>{verification.certificate.attendee}</p>
           <p><span className="text-[#6b6b6b]">Curso: </span>{verification.certificate.course}</p>
           <p><span className="text-[#6b6b6b]">Fecha: </span>{verification.certificate.dateText}</p>
-          <button type="button" className={`${BTN_UTIL} mt-1 bg-white`} onClick={() => setSelected(verification.certificate)}><FaMagnifyingGlass aria-hidden="true" /> Ver certificado</button>
+          <button type="button" className={`${btnUtil} mt-1 bg-white`} onClick={() => setSelected(verification.certificate)}><FaMagnifyingGlass aria-hidden="true" /> Ver certificado</button>
         </div>}
       </div>}
     </form>
@@ -145,9 +146,9 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
     {/* Pendientes de emisión */}
     {data && data.pending > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#fdf3c9] px-4 py-3 text-sm text-[#7a6200]">
       <p>{data.pending === 1 ? 'Hay 1 certificado por emitir.' : `Hay ${data.pending} certificados por emitir.`} Se emiten automáticamente cada 15 minutos (solo a quienes tienen asistencia marcada).</p>
-      <button type="button" className={BTN_PRIMARIO} onClick={emitPending} disabled={emitting}><FaCertificate aria-hidden="true" /> {emitting ? 'Emitiendo...' : 'Emitir ahora'}</button>
+      <button type="button" className={btnPrimario} onClick={emitPending} disabled={emitting}><FaCertificate aria-hidden="true" /> {emitting ? 'Emitiendo...' : 'Emitir ahora'}</button>
     </div>}
-    {notice && <p role="status" className="rounded-md bg-[#e7f4ea] px-3 py-2 text-sm text-[#1a7f37]">{notice}</p>}
+    {notice && <Alert variant="success">{notice}</Alert>}
 
     <div className="rounded-lg border border-[#e5e5e5] bg-white p-4">
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
@@ -157,8 +158,8 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
     </div>
 
     {loading && !data && <TableSkeleton rows={6} cols={6} />}
-    {rowError && <p role="alert" className="text-sm text-[#b3261e]">{rowError}</p>}
-    {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
+    {rowError && <Alert variant="error">{rowError}</Alert>}
+    {error && <Alert variant="error">{error}</Alert>}
 
     {data && !error && <div className="space-y-4">
       <p className="text-sm text-[#6b6b6b]">{data.total} {data.total === 1 ? 'certificado' : 'certificados'}</p>
@@ -177,8 +178,8 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
               <td className="whitespace-nowrap text-[#6b6b6b]">{dateTime(item.issuedAt)}</td>
               <td className="whitespace-nowrap text-[#6b6b6b]">{EMAIL_LABEL[item.emailStatus]}</td>
               <td><div className="flex flex-wrap gap-2">
-                <button type="button" className={BTN_UTIL} onClick={() => setSelected(item)} aria-label={`Ver certificado de ${item.attendee}`}><FaMagnifyingGlass aria-hidden="true" /> Ver certificado</button>
-                <button type="button" className={BTN_UTIL} disabled={!item.email || sendingId !== null} onClick={() => sendRow(item)} aria-label={`${item.emailStatus === 'ENVIADO' ? 'Reenviar' : 'Enviar'} certificado de ${item.attendee} por correo`}>
+                <button type="button" className={btnUtil} onClick={() => setSelected(item)} aria-label={`Ver certificado de ${item.attendee}`}><FaMagnifyingGlass aria-hidden="true" /> Ver certificado</button>
+                <button type="button" className={btnUtil} disabled={!item.email || sendingId !== null} onClick={() => sendRow(item)} aria-label={`${item.emailStatus === 'ENVIADO' ? 'Reenviar' : 'Enviar'} certificado de ${item.attendee} por correo`}>
                   <FaPaperPlane aria-hidden="true" /> {sendingId === item.id ? 'Enviando...' : item.emailStatus === 'ENVIADO' ? 'Reenviar correo' : 'Enviar correo'}</button>
               </div></td>
             </tr>)}
@@ -187,9 +188,9 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
       </div>
       {!data.items.length && !loading && <p className="text-sm text-[#9a9a9a]">{query ? 'No hay certificados para esta búsqueda.' : 'Aún no se han emitido certificados.'}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" className={BTN_UTIL} disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><FaChevronLeft aria-hidden="true" /> Anterior</button>
+        <button type="button" className={btnUtil} disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><FaChevronLeft aria-hidden="true" /> Anterior</button>
         <span className="order-first w-full text-center text-sm text-[#6b6b6b] sm:order-none sm:w-auto">Página {page} de {Math.max(1, Math.ceil(data.total / data.pageSize))}</span>
-        <button type="button" className={BTN_UTIL} disabled={page * data.pageSize >= data.total || loading} onClick={() => setPage(value => value + 1)}>Siguiente <FaChevronRight aria-hidden="true" /></button>
+        <button type="button" className={btnUtil} disabled={page * data.pageSize >= data.total || loading} onClick={() => setPage(value => value + 1)}>Siguiente <FaChevronRight aria-hidden="true" /></button>
       </div>
     </div>}
 
@@ -198,12 +199,10 @@ function CertificatesTab({ refreshKey }: { refreshKey: number }) {
 }
 
 function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCertificate; onClose: () => void; onChanged: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [cert, setCert] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [sentNote, setSentNote] = useState('');
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   async function sendEmail() {
     if (pending) return;
@@ -215,18 +214,7 @@ function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCert
     finally { setPending(false); }
   }
 
-  return <dialog ref={dialog} aria-labelledby="certificado-detail-title" onClose={onClose} onCancel={event => { if (pending) event.preventDefault(); }}
-    className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-lg bg-white p-0 backdrop:bg-black/50">
-    <div className="flex max-h-[90dvh] flex-col">
-      <div className="flex items-start justify-between gap-4 border-b border-[#e5e5e5] bg-white px-4 py-3 sm:px-6">
-        <div className="min-w-0">
-          <h2 id="certificado-detail-title" className="text-lg font-semibold text-[#111111]">Certificado</h2>
-          <p className="font-mono text-sm text-[#6b6b6b] [overflow-wrap:anywhere]">{cert.numero}</p>
-        </div>
-        <button type="button" aria-label="Cerrar certificado" disabled={pending} onClick={() => dialog.current?.close()}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md p-1 text-[#6b6b6b] transition-colors hover:bg-[#f5f5f4] disabled:opacity-50"><FaXmark aria-hidden="true" className="size-5" /></button>
-      </div>
-      <div className="space-y-5 overflow-y-auto p-4 sm:p-6">
+  return <Modal titleId="certificado-detail-title" title="Certificado" subtitle={<span className="font-mono">{cert.numero}</span>} onClose={onClose} busy={pending} closeLabel="Cerrar certificado" maxWidth="max-w-3xl">
 
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
         <div><dt className="text-[#6b6b6b]">Participante</dt><dd className="text-[#111111]">{cert.attendee}</dd></div>
@@ -242,14 +230,12 @@ function CertificateDialog({ initial, onClose, onChanged }: { initial: AdminCert
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <a href={pdfUrl(cert.id, true)} download={`certificado-${cert.numero}.pdf`} className={BTN_PRIMARIO}><FaDownload aria-hidden="true" /> Descargar PDF</a>
-        <a href={pdfUrl(cert.id)} target="_blank" rel="noopener noreferrer" className={BTN_UTIL}><FaArrowUpRightFromSquare aria-hidden="true" /> Abrir en otra pestaña</a>
-        {cert.email && <button type="button" className={BTN_UTIL} disabled={pending} onClick={sendEmail}>{cert.emailStatus === 'ENVIADO' ? 'Reenviar por correo' : 'Enviar por correo'}</button>}
+        <a href={pdfUrl(cert.id, true)} download={`certificado-${cert.numero}.pdf`} className={btnPrimario}><FaDownload aria-hidden="true" /> Descargar PDF</a>
+        <a href={pdfUrl(cert.id)} target="_blank" rel="noopener noreferrer" className={btnUtil}><FaArrowUpRightFromSquare aria-hidden="true" /> Abrir en otra pestaña</a>
+        {cert.email && <button type="button" className={btnUtil} disabled={pending} onClick={sendEmail}>{cert.emailStatus === 'ENVIADO' ? 'Reenviar por correo' : 'Enviar por correo'}</button>}
       </div>
 
-      {sentNote && <p role="status" className="text-sm text-[#1a7f37]">{sentNote}</p>}
-      {error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}
-      </div>
-    </div>
-  </dialog>;
+      {sentNote && <Alert variant="success">{sentNote}</Alert>}
+      {error && <Alert variant="error">{error}</Alert>}
+  </Modal>;
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { FaCloudArrowUp, FaTrashCan, FaCheck } from 'react-icons/fa6';
 import { deleteImage, listImages, optimizeImage, uploadImage, type ImageList, type LibraryImage } from './image-library';
+import { Alert } from '../../components/Alert';
+import { btnForm } from '../../components/buttonStyles';
 
-const button = 'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-md border border-[#d4d4d4] px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50';
-export function ImageLibrary({ selection, onToggle }: { selection?: string[]; onToggle?: (image: LibraryImage) => void }) {
+export function ImageLibrary({ selection, onToggle, maxSelection = 3 }: { selection?: string[]; onToggle?: (image: LibraryImage) => void; maxSelection?: number }) {
   const choosing = selection !== undefined;
   const [data, setData] = useState<ImageList>({ items: [], total: 0, page: 1, pageSize: 24 });
   const [page, setPage] = useState(1), [query, setQuery] = useState(''), [version, setVersion] = useState(0);
@@ -46,7 +47,7 @@ export function ImageLibrary({ selection, onToggle }: { selection?: string[]; on
   }
   return <section className="space-y-4" aria-label="Biblioteca de imágenes">
     {!choosing && <>
-      <div><h2 className="text-base font-semibold">Biblioteca de imágenes</h2><p className="mt-1 text-sm text-[#6b6b6b]">Sube JPG, PNG o WebP de hasta 5 MB. Las imágenes se convierten a WebP, con un máximo de 1600 píxeles y 500 KB. Puedes cargar hasta 10 a la vez.</p></div>
+      <p className="text-sm text-[#6b6b6b]">Sube JPG, PNG o WebP de hasta 5 MB. Las imágenes se convierten a WebP, con un máximo de 1600 píxeles y 500 KB. Puedes cargar hasta 10 a la vez.</p>
       <div onDragEnter={e => { e.preventDefault(); dragDepth.current++; setDragging(true); }}
         onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = busy ? 'none' : 'copy'; }}
         onDragLeave={e => { e.preventDefault(); if (--dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false); } }}
@@ -56,38 +57,38 @@ export function ImageLibrary({ selection, onToggle }: { selection?: string[]; on
         <p className="mb-3 text-sm">Arrastra tus imágenes aquí o selecciónalas desde tu equipo.</p>
         <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1}
           onChange={e => void upload(Array.from(e.target.files ?? []))} disabled={busy} aria-label="Archivos de imagen" />
-        <button type="button" className={button + ' bg-black text-white'} disabled={busy} onClick={() => input.current?.click()}>Subir imágenes</button>
+        <button type="button" className={btnForm + ' bg-black text-white'} disabled={busy} onClick={() => input.current?.click()}>Subir imágenes</button>
         {busy && <p role="status" className="mt-3 text-sm" aria-live="polite">{progress}</p>}
       </div>
     </>}
     <label className="block text-sm">Buscar por nombre
       <input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} className="mt-1 block w-full rounded-md border border-[#d4d4d4] px-3 py-2" />
     </label>
-    {notice && <p role="status" className="text-sm text-[#1a7f37]">{notice}</p>}
-    {error && <div role="alert" className="text-sm text-[#b3261e]">{error} <button type="button" className="underline" onClick={() => setVersion(v => v + 1)}>Actualizar biblioteca</button></div>}
-    {!!failures.length && <ul role="alert" className="space-y-1 text-sm text-[#b3261e]">{failures.map((message, i) => <li key={i}>{message}</li>)}</ul>}
+    {notice && <Alert variant="success">{notice}</Alert>}
+    {error && <Alert variant="error">{error} <button type="button" className="underline" onClick={() => setVersion(v => v + 1)}>Actualizar biblioteca</button></Alert>}
+    {!!failures.length && <Alert variant="error"><ul className="space-y-1">{failures.map((message, i) => <li key={i}>{message}</li>)}</ul></Alert>}
     {loading ? <p role="status" className="text-sm text-[#6b6b6b]">Cargando imágenes...</p> : <>
-      {!data.items.length && <p className="rounded-md bg-[#f5f5f5] p-5 text-sm">No hay imágenes{query ? ' con ese nombre.' : '. Súbelas desde Mantenedores → Biblioteca de imágenes.'}</p>}
+      {!data.items.length && <p className="rounded-md bg-[#f5f5f5] p-5 text-sm">No hay imágenes{query ? ' con ese nombre.' : '. Súbelas desde Mantenedores, en Biblioteca de imágenes.'}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.items.map(image => {
           const selected = selection?.includes(image.id), unavailable = image.estado !== 'ACTIVA';
           return <article key={image.id} className={'overflow-hidden rounded-lg border bg-white ' + (selected ? 'border-[#e6bb08] ring-2 ring-[#e6bb08]' : 'border-[#e5e5e5]')}>
             {choosing ? <button type="button" aria-pressed={Boolean(selected)} aria-label={(selected ? 'Quitar ' : 'Seleccionar ') + image.nombre}
-              className="block w-full" disabled={unavailable || (!selected && selection.length >= 3)} onClick={() => onToggle?.(image)}>
+              className="block w-full" disabled={unavailable || (!selected && selection.length >= maxSelection)} onClick={() => onToggle?.(image)}>
               <img src={image.url} alt={image.nombre} loading="lazy" className="h-36 w-full object-cover" />
             </button> : !unavailable ? <img src={image.url} alt={image.nombre} loading="lazy" className="h-40 w-full object-cover" /> : <div className="flex h-40 items-center justify-center bg-[#f5f5f5] text-sm">Eliminación pendiente</div>}
             <div className="space-y-2 p-3">
               <p className="break-all text-sm font-medium">{image.nombre}</p>
               <p className="text-xs text-[#6b6b6b]">{Math.ceil(image.peso / 1024)} KB · {image.ancho} × {image.alto} px</p>
-              {choosing ? <button type="button" className={button + ' w-full'} disabled={unavailable || (!selected && selection.length >= 3)} onClick={() => onToggle?.(image)}>
+              {choosing ? <button type="button" className={btnForm + ' w-full'} disabled={unavailable || (!selected && selection.length >= maxSelection)} onClick={() => onToggle?.(image)}>
                 {selected && <FaCheck aria-hidden="true" />}{selected ? 'Seleccionada ' + (selection.indexOf(image.id) + 1) : 'Seleccionar'}
               </button> : <>
-                <p className="text-xs text-[#6b6b6b]">{image.usos.length ? `En uso en ${image.usos.length} ${image.usos.length === 1 ? 'actividad' : 'actividades'}` : 'Sin uso'}</p>
+                <p className="text-xs text-[#6b6b6b]">{image.usos.length ? `En uso en ${image.usos.length} ${image.usos.length === 1 ? 'actividad' : 'actividades'}` : image.enGaleria ? 'En uso' : 'Sin uso'}{image.enGaleria && ' · Galería del inicio'}</p>
                 {confirmDelete === image.id ? <div className="space-y-2"><p className="text-sm">¿Eliminar esta imagen definitivamente?</p><div className="flex flex-wrap gap-2">
-                  <button type="button" className={button} disabled={deleting !== null} onClick={() => void remove(image)}>{deleting === image.id ? 'Eliminando...' : 'Sí, eliminar'}</button>
-                  <button type="button" className={button} disabled={deleting !== null} onClick={() => setConfirmDelete(null)}>Cancelar</button>
-                </div></div> : <button type="button" className={button} disabled={!!image.usos.length || deleting !== null || busy}
-                  title={image.usos.length ? 'Quita la imagen de sus eventos antes de eliminarla.' : undefined} onClick={() => setConfirmDelete(image.id)}>
+                  <button type="button" className={btnForm} disabled={deleting !== null} onClick={() => void remove(image)}>{deleting === image.id ? 'Eliminando...' : 'Sí, eliminar'}</button>
+                  <button type="button" className={btnForm} disabled={deleting !== null} onClick={() => setConfirmDelete(null)}>Cancelar</button>
+                </div></div> : <button type="button" className={btnForm} disabled={!!image.usos.length || image.enGaleria || deleting !== null || busy}
+                  title={image.usos.length || image.enGaleria ? 'Quita la imagen de sus eventos y de la galería antes de eliminarla.' : undefined} onClick={() => setConfirmDelete(image.id)}>
                   <FaTrashCan aria-hidden="true" />{unavailable ? 'Reintentar eliminación' : 'Eliminar'}
                 </button>}
               </>}
@@ -96,9 +97,9 @@ export function ImageLibrary({ selection, onToggle }: { selection?: string[]; on
         })}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <button type="button" className={button} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Anterior</button>
+        <button type="button" className={btnForm} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Anterior</button>
         <span className="order-first w-full text-center sm:order-none sm:w-auto">Página {page} de {Math.max(1, Math.ceil(data.total / data.pageSize))} · {data.total} imágenes</span>
-        <button type="button" className={button} disabled={page * data.pageSize >= data.total} onClick={() => setPage(p => p + 1)}>Siguiente</button>
+        <button type="button" className={btnForm} disabled={page * data.pageSize >= data.total} onClick={() => setPage(p => p + 1)}>Siguiente</button>
       </div>
     </>}
   </section>;

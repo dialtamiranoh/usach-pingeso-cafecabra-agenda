@@ -2,7 +2,7 @@ import { Resend } from 'resend';
 import type { TransferDetails } from '@cafecabra/shared';
 import {
   REMITENTE, esc, clp, fechaHoraLarga, fechaLarga, asunto,
-  layout, encabezado, dataCard, callout, signoffCliente, signoffAdmin,
+  layout, encabezado, dataCard, callout, signoffCliente, signoffAdmin, fmtCodigo,
 } from './plantilla';
 
 export interface EnrollmentEmailInput {
@@ -28,7 +28,7 @@ function datesCard(input: EnrollmentEmailInput): string {
 function clientHtml(input: EnrollmentEmailInput): string {
   if (!input.paid || !input.transfer) {
     const body = `${encabezado(`¡Hola ${esc(input.clientName)}! 🐐`,
-      `Tu inscripción en <strong style="color:#111111;">${esc(input.courseTitle)}</strong> quedó <strong style="color:#111111;">confirmada</strong>.<br><br>Tu código de reserva es <strong style="color:#111111;">${esc(input.code)}</strong>.`)}
+      `Tu inscripción en <strong style="color:#111111;">${esc(input.courseTitle)}</strong> quedó <strong style="color:#111111;">confirmada</strong>.<br><br>Tu código de reserva es <strong style="color:#111111;">${esc(fmtCodigo(input.code))}</strong>.`)}
       ${datesCard(input)}
       ${callout('Guarda tu código de reserva por si necesitas contactarnos.')}
       ${signoffCliente}`;
@@ -42,7 +42,7 @@ function clientHtml(input: EnrollmentEmailInput): string {
       ['Titular', t.titular], ['RUT', t.rut], ['Banco', t.banco],
       ['Tipo de cuenta', t.tipoCuenta], ['N° de cuenta', t.numeroCuenta], ['Correo', t.correo],
     ])}
-    ${dataCard('Tu reserva', [['Código', input.code], ['Monto', clp(t.monto)]])}
+    ${dataCard('Tu reserva', [['Código', fmtCodigo(input.code)], ['Monto', clp(t.monto)]])}
     ${datesCard(input)}
     ${callout(`Al transferir, agrega <strong style="color:#111111;">${esc(t.correo)}</strong> en el campo de email o notificación del destinatario, o envíanos el comprobante a ese correo.${plazo ? ` Tienes plazo para pagar hasta el <strong style="color:#111111;">${esc(plazo)}</strong>.` : ''}`)}
     ${signoffCliente}`;
@@ -56,7 +56,7 @@ function adminHtml(input: EnrollmentEmailInput): string {
     ['Teléfono', input.phone || '-'], ['Instagram', input.instagram || '-'],
   ]);
   const inscripcion = dataCard('Inscripción', [
-    ['Curso', input.courseTitle], ['Código', input.code], ['Modalidad', modalidad],
+    ['Curso', input.courseTitle], ['Código', fmtCodigo(input.code)], ['Modalidad', modalidad],
   ]);
   const bancarios = input.paid && input.payer
     ? dataCard('Datos bancarios declarados por el cliente', [

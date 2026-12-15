@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ImageGallery } from '../components/ImageGallery';
+import { ExperienceDescription } from '../components/ExperienceDescription';
 import { formatPrice, type CatalogItem } from '../features/catalog/catalog-data';
 import { FaArrowRightLong } from 'react-icons/fa6';
 
@@ -17,7 +18,7 @@ export function CourseDetailPage({ course }: { course: CatalogItem }) {
           <p>{course.type === 'Curso' ? 'Profesor' : 'Anfitrión'}: {course.instructors.join(', ') || 'Por confirmar'}</p>
           <p><strong>Valor: {course.requiresPayment ? formatPrice(course.price) : 'Entrada liberada'}</strong></p>
           <p className="location-line"><span aria-hidden="true">⌖</span>{course.location}</p>
-          <span className="availability-badge">{course.status !== 'ABIERTO' ? 'Próximamente • Horario por confirmar' : course.editions.length > 1 ? 'Cupos disponibles por fecha' : course.remainingSeats === null ? 'Inscripciones abiertas' : `${course.remainingSeats} cupos disponibles`}</span>
+          <span className="availability-badge">{course.status !== 'ABIERTO' ? 'Próximamente • Horario por confirmar' : 'Consulta las fechas y cupos disponibles'}</span>
         </div>
       </section>
       <section className="panel reserve-callout" aria-labelledby="reserve-title">
@@ -28,9 +29,18 @@ export function CourseDetailPage({ course }: { course: CatalogItem }) {
         <h2 id="learning-title">¿Qué aprenderás?</h2>
         <div className="panel"><p className="eyebrow">CONTENIDOS DE LA EXPERIENCIA</p><ul className="topic-list">{course.topics.map(topic => <li key={topic}><span aria-hidden="true">✓</span>{topic}</li>)}</ul></div>
       </section>
-      <section className="panel course-information"><h2>Sobre esta experiencia</h2><p className="course-description">{course.description}</p>
-        <h2>Incluye</h2><p>{course.includes || 'Por confirmar'}</p>
-        {course.certificate && <p>Incluye certificado de participación.</p>}
+      <section className="panel course-information" aria-labelledby="experience-information-title">
+        <div className="experience-story">
+          <p className="eyebrow">DESCUBRE LA EXPERIENCIA</p>
+          <h2 id="experience-information-title">Sobre esta experiencia</h2>
+          <ExperienceDescription text={course.description} />
+        </div>
+        <aside className="experience-includes" aria-labelledby="experience-includes-title">
+          <span className="experience-includes-icon" aria-hidden="true">✓</span>
+          <h2 id="experience-includes-title">Tu experiencia incluye</h2>
+          {course.includes ? <ul>{course.includes.split(/[;\n]+/).map(item => item.trim()).filter(Boolean).map((item, index) => <li key={index}>{item.replace(/^[•✓✔✅]\s*/, '')}</li>)}</ul> : <p>Por confirmar</p>}
+          {course.certificate && <p className="experience-certificate">Certificado de participación</p>}
+        </aside>
       </section>
     </main>
   );

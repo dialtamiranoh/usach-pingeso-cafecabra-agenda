@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FaArrowLeftLong } from 'react-icons/fa6';
 import { solicitarRecuperacion, restablecerClave } from '../features/admin/useAdminSession';
+import { Alert } from '../components/Alert';
 
 // Pantalla de recuperación de contraseña. Si la URL trae ?token (enlace del correo), muestra el
 // formulario para fijar la nueva clave; si no, el formulario para pedir el correo de recuperación.
@@ -13,7 +14,7 @@ export function AdminRecuperarPage() {
 
 const cardClass = 'mx-auto w-full max-w-md space-y-4 rounded-lg border border-[#e5e5e5] bg-white px-6 pb-6 pt-8';
 const inputClass = 'mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none';
-const botonClass = 'block w-full rounded-lg border border-[#111111] bg-[#111111] px-12 py-3 text-sm font-medium text-white transition-colors hover:bg-transparent hover:text-[#111111] disabled:opacity-60';
+const botonClass = 'block w-full rounded-lg border border-[#111111] bg-[#111111] px-12 py-3 text-sm font-medium !text-white transition-colors hover:bg-transparent hover:!text-[#111111] disabled:opacity-60';
 
 function Marco({ children }: { children: React.ReactNode }) {
   return <div className="min-h-screen grid place-items-center bg-[#f5f5f4] font-sans p-6">{children}</div>;
@@ -67,7 +68,7 @@ function FormularioSolicitud() {
           <input className={inputClass} id="rec-email" type="email" required autoComplete="username"
             value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.cl" />
         </div>
-        {error && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && <Alert variant="error">{error}</Alert>}
         <button className={botonClass} type="submit" disabled={enviando}>
           {enviando ? 'Enviando...' : 'Enviar enlace'}
         </button>
@@ -123,7 +124,7 @@ function FormularioNuevaClave({ token }: { token: string }) {
           <input className={inputClass} id="rec-pass2" type="password" required autoComplete="new-password"
             value={confirma} onChange={e => setConfirma(e.target.value)} placeholder="********" />
         </div>
-        {error && <p className="text-sm text-[#b3261e]" role="alert">{error}</p>}
+        {error && <Alert variant="error">{error}</Alert>}
         <button className={botonClass} type="submit" disabled={enviando}>
           {enviando ? 'Guardando...' : 'Guardar contraseña'}
         </button>
