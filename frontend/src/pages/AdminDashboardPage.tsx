@@ -254,7 +254,7 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
         </header>
 
         <main className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
-          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments refreshKey={inscritosVersion} onChanged={retry} openId={openInscritoId} openKey={openInscritoKey} /> : active === 'certificados' ? <AdminCertificates refreshKey={certificadosVersion} /> : active === 'pagos' ? <AdminPagos refreshKey={pagosVersion} /> : <>
+          {active === 'mantenedores' ? <MantenedoresPage /> : active === 'configuracion' ? <ConfiguracionPage /> : active === 'eventos' ? <EventosAdminPage onChanged={retry} /> : active === 'inscritos' ? <AdminEnrollments key={openInscritoKey} refreshKey={inscritosVersion} onChanged={retry} openId={openInscritoId} onOpened={() => setOpenInscritoId(null)} /> : active === 'certificados' ? <AdminCertificates refreshKey={certificadosVersion} /> : active === 'pagos' ? <AdminPagos refreshKey={pagosVersion} /> : <>
           {loading && <StatSkeleton />}
 
           {error && !loading && (

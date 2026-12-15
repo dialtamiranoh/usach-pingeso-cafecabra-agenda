@@ -35,11 +35,11 @@ function Dato({ termino, children }: { termino: string; children: ReactNode }) {
   </div>;
 }
 
-export function AdminEnrollments({ refreshKey, onChanged, openId, openKey }: { refreshKey: number; onChanged: () => void; openId?: number | null; openKey?: number }) {
-  return <EnrollmentsList refreshKey={refreshKey} onChanged={onChanged} openId={openId} openKey={openKey} />;
+export function AdminEnrollments({ refreshKey, onChanged, openId, onOpened }: { refreshKey: number; onChanged: () => void; openId?: number | null; onOpened?: () => void }) {
+  return <EnrollmentsList refreshKey={refreshKey} onChanged={onChanged} openId={openId} onOpened={onOpened} />;
 }
 
-function EnrollmentsList({ refreshKey, onChanged, openId, openKey }: { refreshKey: number; onChanged: () => void; openId?: number | null; openKey?: number }) {
+function EnrollmentsList({ refreshKey, onChanged, openId, onOpened }: { refreshKey: number; onChanged: () => void; openId?: number | null; onOpened?: () => void }) {
   const [data, setData] = useState<AdminEnrollmentList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,7 +50,9 @@ function EnrollmentsList({ refreshKey, onChanged, openId, openKey }: { refreshKe
   const [revision, setRevision] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   // Abre el detalle de una inscripción puntual cuando se llega desde una notificación de la campanita.
-  useEffect(() => { if (openId != null) setSelectedId(openId); }, [openId, openKey]);
+  // El dashboard re-monta este componente (key) en cada notificación, así que basta el efecto de
+  // montaje; luego avisa con onOpened para que el dashboard limpie el id y no se reabra al navegar.
+  useEffect(() => { if (openId != null) { setSelectedId(openId); onOpened?.(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError('');
