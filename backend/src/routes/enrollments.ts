@@ -63,8 +63,8 @@ async function readAdminEmail(db: DB, fallback: string): Promise<string> {
 
 enrollmentRoutes.use('/inscripciones', bodyLimit({ maxSize: 12000, onError: c => c.json({ error: 'El formulario es demasiado extenso.' }, 413) }));
 enrollmentRoutes.post('/inscripciones', async c => {
-  // Primera integración de prueba: solo en local y desarrollo.
-  if (!['local', 'staging'].includes(c.env.APP_ENV)) return c.json({ error: 'Ruta no encontrada' }, 404);
+  // Inscripciones habilitadas en los entornos de la aplicación.
+  if (!['local', 'staging', 'production'].includes(c.env.APP_ENV)) return c.json({ error: 'Ruta no encontrada' }, 404);
   if (!c.req.header('content-type')?.includes('application/json')) return c.json({ error: 'Formato de solicitud inválido.' }, 415);
   let input: Record<string, unknown>;
   try {

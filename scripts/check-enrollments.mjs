@@ -26,13 +26,21 @@ try {
   assert.equal((await send({ ...data, confirmed: false })).status, 400);
   assert.equal((await send({ ...data, eventId: '2', editionId: 'fecha-2' })).status, 400);
   assert.equal((await send({ ...data, eventId: '3', editionId: 'fecha-3' })).status, 409);
-  assert.equal((await send(data, { ...env, APP_ENV: 'production' })).status, 404);
-  const saved = await send(data);
+  assert.equal((await send(data, { ...env, APP_ENV: 'unknown' })).status, 404);
+  assert.equal((await send({ ...data, confirmed: false }, { ...env, APP_ENV: 'production' })).status, 400, 'Producción conserva las validaciones');
+  const saved = await send(data, { ...env, APP_ENV: 'production' });
   assert.equal(saved.status, 201);
   const receipt = await saved.json();
   assert.equal(receipt.status, 'CONFIRMADO');
   assert.equal((await send(data)).status, 200, 'Reintentar no duplica');
   assert.equal((await send(data, { ...env, APP_ENV: 'staging' })).status, 200, 'La inscripción está habilitada en desarrollo');
+  assert.equal((await send(data, { ...env, APP_ENV: 'production' })).status, 200, 'El reintento en producción no duplica la inscripción');
+  const paid = await send({ ...data, eventId: '2', editionId: 'fecha-2', requestId: crypto.randomUUID(),
+    payerSameAsAttendee: true, payerName: '', payerRut: '12.345.678-5', originBank: 'BancoEstado',
+    accountType: 'Cuenta Corriente', accountLastFour: '1234',
+  }, { ...env, APP_ENV: 'production' });
+  assert.equal(paid.status, 201, await paid.clone().text());
+  assert.equal((await paid.json()).status, 'RESERVADO', 'Una inscripción pagada en producción queda pendiente de pago');
   assert.equal((await send({ ...data, requestId: crypto.randomUUID() })).status, 409, 'Evita duplicar persona');
   assert.equal((await send({ ...data, requestId: crypto.randomUUID(), email: 'otro@example.com' })).status, 409, 'Respeta el cupo');
   const row = await db.prepare('SELECT * FROM reservas WHERE codigo=?').bind(receipt.code).first();
@@ -43,6 +51,6 @@ try {
   assert.equal(JSON.parse(row.observaciones).instagram, 'prueba');
   const concurrent = await Promise.all(['a', 'b'].map(person => send({ ...data, eventId: '4', editionId: 'fecha-4', email: `${person}@example.com`, requestId: crypto.randomUUID() })));
   assert.deepEqual(concurrent.map(response => response.status).sort(), [201, 409]);
-  assert.equal((await db.prepare('SELECT COUNT(*) AS count FROM reservas').first()).count, 2);
-  console.log('OK: guardado, validación, reintento, duplicados, cupos concurrentes y bloqueo remoto/pago.');
+  assert.equal((await db.prepare('SELECT COUNT(*) AS count FROM reservas').first()).count, 3);
+  console.log('OK: inscripciones gratuitas y pagadas en producción, validación, reintento, duplicados, cupos concurrentes y bloqueo de entornos desconocidos.');
 } finally { await server.close(); await mf.dispose(); }
