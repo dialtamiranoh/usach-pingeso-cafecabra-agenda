@@ -31,7 +31,7 @@ export function CourseCard({ item, onSelect }: { item: CatalogItem; onSelect: (i
         <button
           type="button"
           onClick={() => onSelect(item)}
-          className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111111] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black"
+          className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111111] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e6bb08] hover:text-[#111111]"
         >
           {item.action} <FaArrowRightLong aria-hidden="true" />
         </button>
