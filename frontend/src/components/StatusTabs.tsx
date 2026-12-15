@@ -20,7 +20,7 @@ interface StatusTabsProps {
 
 export function StatusTabs({ tabs, value, onChange, ariaLabel }: StatusTabsProps) {
   return (
-    <div className="overflow-x-auto border-b border-[#e5e5e5]">
+    <div className="overflow-x-auto overflow-y-hidden border-b border-[#e5e5e5]">
       <nav aria-label={ariaLabel} className="flex min-w-max gap-6">
         {tabs.map(tab => {
           const activa = tab.value === value;
