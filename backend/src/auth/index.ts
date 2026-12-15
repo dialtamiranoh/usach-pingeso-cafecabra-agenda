@@ -36,7 +36,12 @@ export function createAuth(env: AppBindings, opts: { allowSignUp?: boolean } = {
           .prepare("SELECT valor FROM configuracion WHERE clave='notificaciones:admin_email'")
           .first<{ valor: string | null }>();
         const destino = (cfg?.valor ?? "").trim() || user.email;
-        await sendPasswordResetEmail(env.RESEND_API_KEY, destino, url);
+        try {
+          await sendPasswordResetEmail(env.RESEND_API_KEY, destino, url);
+        } catch (e) {
+          console.error("Error enviando recuperación a", destino, e instanceof Error ? e.message : e);
+          throw e;
+        }
       },
     },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },

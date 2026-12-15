@@ -12,10 +12,14 @@ export async function sendPasswordResetEmail(apiKey: string, to: string, url: st
     </td></tr></table>
     ${callout('Este enlace vence en 1 hora y solo puede usarse una vez. Si el botón no funciona, copia y pega esta dirección en tu navegador:<br><span style="color:#111111;word-break:break-all;">' + url + '</span>')}
     ${signoffAdmin}`;
-  await resend.emails.send({
+  const { data, error } = await resend.emails.send({
     from: REMITENTE,
     to: [to],
     subject: asunto('Recupera tu contraseña'),
     html: layout(body),
   });
+  if (error || !data?.id) {
+    console.error('Resend rechazó el correo de recuperación', JSON.stringify(error));
+    throw new Error('El proveedor no aceptó el correo de recuperación');
+  }
 }
