@@ -454,6 +454,14 @@ eventoAdminRoutes.patch('/admin/eventos/:id', async c => {
   const actual = await cargarEvento(c, id);
   if (!actual) return c.json({ error: 'No encontrado.' }, 404);
   if (actual.estado === 'CANCELADO') return c.json({ error: 'Un evento cancelado no se puede editar.' }, 409);
+  if (actual.estado === 'CERRADO') return c.json({ error: 'Un evento cerrado no se puede editar.' }, 409);
+  // Un evento cuya última jornada ya pasó está finalizado y tampoco se edita, aunque el cron
+  // todavía no lo haya cerrado (ventana entre el término y la próxima corrida). Mismo corte
+  // horario que el cierre automático.
+  const finalizado = await c.env.cafe_cabra_agenda_db
+    .prepare(`SELECT MAX(fecha) < date('now','-4 hours') AS fin FROM fechas WHERE evento_id=?`)
+    .bind(id).first<{ fin: number | null }>();
+  if (finalizado?.fin) return c.json({ error: 'Un evento finalizado no se puede editar.' }, 409);
 
   const cuerpo = await c.req.json().catch(() => null);
   const lectura = leerEvento(cuerpo);
@@ -462,9 +470,9 @@ eventoAdminRoutes.patch('/admin/eventos/:id', async c => {
   const errorBase = await validarContraBase(db, datos);
   if (errorBase) return c.json({ error: errorBase }, 400);
 
-  // Desde la edición el estado solo se puede dejar en BORRADOR o en ABIERTO, lo cual
-  // permite publicar el evento y también volver a abrir uno que se cerró manualmente. El
-  // cierre se realiza mediante su propia ruta. Si el cuerpo no trae estado, se mantiene.
+  // Desde la edición el estado solo se puede dejar en BORRADOR o en ABIERTO (publicar o
+  // despublicar un evento aún editable). Los cerrados, cancelados y finalizados ya se
+  // rechazaron arriba, así que aquí nunca se reabre nada. Si el cuerpo no trae estado, se mantiene.
   const estadoPedido = (cuerpo as Record<string, unknown> | null)?.estado;
   let estado: typeof actual.estado = actual.estado;
   if (estadoPedido !== undefined) {

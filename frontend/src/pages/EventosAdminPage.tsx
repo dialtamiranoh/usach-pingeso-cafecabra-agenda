@@ -570,7 +570,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                         </div>
                       ) : (
                         <div className="flex gap-3">
-                          {evento.estado !== 'CANCELADO' && <ActionButton variant="editar" size="sm" onClick={() => abrirEdicion(evento.id)} />}
+                          {(evento.estado === 'BORRADOR' || evento.estado === 'ABIERTO') && faseTemporal(evento) !== 'FINALIZADO' && <ActionButton variant="editar" size="sm" onClick={() => abrirEdicion(evento.id)} />}
                           {evento.estado === 'ABIERTO' && <ActionButton variant="desactivar" size="sm" label="Cerrar" onClick={() => setCierrePendiente(evento.id)} />}
                         </div>
                       )}
