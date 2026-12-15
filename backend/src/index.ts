@@ -18,6 +18,7 @@ import { conciliarPagos } from './services/conciliacion';
 import { certificadoAdminRoutes } from './routes/certificados-admin';
 import { certificadoPublicoRoutes } from './routes/certificados-publico';
 import { emitirCertificados } from './jobs/emitir-certificados';
+import { cerrarEventosFinalizados } from './jobs/cerrar-eventos';
 
 
 const app = new Hono<{ Bindings: AppBindings }>();
@@ -104,5 +105,6 @@ export default {
     ctx.waitUntil(expireReservations(env).catch(error => console.error('Error en cron de expiración', error)));
     ctx.waitUntil(conciliarPagos(env).catch(error => console.error('Error en cron de conciliación', error)));
     ctx.waitUntil(emitirCertificados(env).catch(error => console.error('Error en cron de certificados', error)));
+    ctx.waitUntil(cerrarEventosFinalizados(env).catch(error => console.error('Error en cron de cierre de eventos', error)));
   },
 };
