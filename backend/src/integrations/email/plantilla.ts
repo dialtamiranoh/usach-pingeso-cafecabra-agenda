@@ -4,6 +4,10 @@
 // callouts, pie y asunto, con la misma paleta del sitio (#111111 y acento #e6bb08).
 
 export const REMITENTE = 'Café Cabra <no-reply@cafecabra.cl>';
+
+// Formato de presentación del código de reserva: los correlativos numéricos se muestran con # al
+// frente (ej. #100000); los códigos antiguos no numéricos se dejan tal cual.
+export const fmtCodigo = (codigo: string) => (/^\d+$/.test(codigo) ? `#${codigo}` : codigo);
 const LOGO = 'https://agenda.cafecabra.cl/images/cafe-cabra-escuela-blanco.png';
 const ACENTO = '#e6bb08'; // Amarillo de Café Cabra, igual que en el sitio.
 

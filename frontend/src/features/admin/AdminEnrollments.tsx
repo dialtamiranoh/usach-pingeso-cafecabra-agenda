@@ -240,7 +240,7 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
               <Dato termino="Contacto / titular declarado">{detail.contact}</Dato>
               <Dato termino="Correo de notificación">{detail.email}</Dato>
               <Dato termino="Teléfono">{detail.phone || 'No informado'}</Dato>
-              <Dato termino="Código">{detail.code}</Dato>
+              <Dato termino="Código">{/^\d+$/.test(detail.code) ? `#${detail.code}` : detail.code}</Dato>
             </dl>
           </section>
           <section className="space-y-2">

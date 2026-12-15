@@ -76,7 +76,7 @@ export function EnrollmentPage({ course, session, draft, onChange, step }: {
             <div><dt>Tipo de cuenta</dt><dd>{transfer.tipoCuenta}</dd></div>
             <div><dt>N° de cuenta</dt><dd>{transfer.numeroCuenta}</dd></div>
             <div><dt>Correo</dt><dd>{transfer.correo}</dd></div>
-            <div><dt>Código de reserva</dt><dd>{receipt.code}</dd></div>
+            <div><dt>Código de reserva</dt><dd>{/^\d+$/.test(receipt.code) ? `#${receipt.code}` : receipt.code}</dd></div>
           </dl>
           <p>Agrega <strong>{transfer.correo}</strong> en la notificación de la transferencia o envíanos el comprobante a ese correo.{formatDeadline(transfer.expiraEn) && <> Tienes plazo hasta el <strong>{formatDeadline(transfer.expiraEn)}</strong>.</>}</p>
           <p className="muted">Te enviamos estos datos también a tu correo.</p>

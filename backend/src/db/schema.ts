@@ -326,6 +326,9 @@ export const reservas = sqliteTable(
       () => opcionesAlimentarias.id,
     ), // nullable (RN-34)
     codigo: text("codigo").notNull().unique(),
+    // Clave de idempotencia del envío (el cliente la manda por intento). Permite distinguir un
+    // reintento del mismo formulario (devuelve la reserva existente) de un duplicado real.
+    requestId: text("request_id"),
     montoEsperado: integer("monto_esperado"), // Precio acordado al crear la inscripción; NULL en reservas anteriores.
     edicionId: text("edicion_id").references(() => ediciones.id),
 

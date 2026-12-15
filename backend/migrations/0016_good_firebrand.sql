@@ -1,0 +1,1 @@
+ALTER TABLE `reservas` ADD `request_id` text;
