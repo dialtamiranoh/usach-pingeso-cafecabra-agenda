@@ -43,8 +43,8 @@
   "upload_source_maps": true,
   "vars": {
     "APP_ENV": "production",
-    "BETTER_AUTH_URL": "https://usach-pingeso-cafecabra-agenda.diego-altamirano-h.workers.dev",
-    "BETTER_AUTH_TRUSTED_ORIGINS": "https://usach-pingeso-cafecabra-agenda.diego-altamirano-h.workers.dev",
+    "BETTER_AUTH_URL": "https://agenda.cafecabra.cl",
+    "BETTER_AUTH_TRUSTED_ORIGINS": "https://agenda.cafecabra.cl,https://usach-pingeso-cafecabra-agenda.diego-altamirano-h.workers.dev",
     "ADMIN_EMAIL": "cafecabrachile@gmail.com"
   },
   "r2_buckets": [
