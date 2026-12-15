@@ -234,8 +234,8 @@ enrollmentRoutes.post('/inscripciones', async c => {
   await c.env.cafe_cabra_agenda_db.prepare('UPDATE reservas SET codigo=? WHERE id=?').bind(code, inserted[0].id).run();
   const transfer = await readTransfer(db, precio, inserted[0].expira_en);
     await notify({ paid: true, transfer, payer: { rut: payerRut, bank: originBank, accountType, account: accountLastFour } });
-  await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, ts: Date.now() });
-  await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`);
+  await publicarEvento(c.env, { tipo: 'RESERVA_NUEVA', eventId, titulo, detalle: name, reservaId: inserted[0].id, ts: Date.now() });
+  await crearNotificacion(db, 'RESERVA_NUEVA', `Nueva inscripción: ${name} en ${titulo}`, inserted[0].id);
   await avisarCupoCompleto(c.env.cafe_cabra_agenda_db, eventIdNum, editionId, titulo);
   return c.json({ code, status: 'RESERVADO', eventId, editionId, transfer }, 201);
 });
