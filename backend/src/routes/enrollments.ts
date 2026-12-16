@@ -9,6 +9,7 @@ import { sendEnrollmentEmails } from '../integrations/email/enrollment';
 import { normalizarInstitucionFinanciera, normalizarTipoCuenta } from '@cafecabra/shared';
 import { publicarEvento } from '../realtime/publish';
 import { crearNotificacion, avisarCupoCompleto } from '../services/notificaciones';
+import { dentroDeLimite } from '../utils/rate-limit';
 
 type DB = ReturnType<typeof createDb>;
 
@@ -66,6 +67,10 @@ enrollmentRoutes.post('/inscripciones', async c => {
   // Inscripciones habilitadas en los entornos de la aplicación.
   if (!['local', 'staging', 'production'].includes(c.env.APP_ENV)) return c.json({ error: 'Ruta no encontrada' }, 404);
   if (!c.req.header('content-type')?.includes('application/json')) return c.json({ error: 'Formato de solicitud inválido.' }, 415);
+  // Límite por IP para frenar el abuso automatizado (consumo de cupo y correos de confirmación).
+  const ip = c.req.header('cf-connecting-ip') ?? 'local';
+  if (!(await dentroDeLimite(c.env.cafe_cabra_agenda_db, `inscripcion:${ip}`, 10, 60_000)))
+    return c.json({ error: 'Demasiados intentos. Intenta nuevamente en un minuto.' }, 429, { 'Retry-After': '60' });
   let input: Record<string, unknown>;
   try {
     const body = await c.req.json();

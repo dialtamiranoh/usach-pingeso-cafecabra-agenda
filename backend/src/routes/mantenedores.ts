@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { eq } from 'drizzle-orm';
 import type { AppBindings } from '../config/bindings';
 import { createDb } from '../db';
-import { createAuth } from '../auth';
+import { exigirAdmin } from './admin';
 import { ubicaciones, tipoEvento, instructores, opcionesAlimentarias, configuracion } from '../db/schema';
 
 
@@ -15,14 +15,11 @@ type Entorno = { Bindings: AppBindings; Variables: { userId: string } };
 
 export const mantenedorRoutes = new Hono<Entorno>();
 
-// Guard: exige sesión de admin para toda la sección y expone el id del operador.
-mantenedorRoutes.use('/admin/mantenedores/*', async (c, next) => {
-  let sesion;
-  try { sesion = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers }); } catch { sesion = null; }
-  if (!sesion) return c.json({ error: 'No autorizado' }, 401);
-  c.set('userId', sesion.user.id);
-  await next();
-});
+// Guard de administrador compartido (sesión + cuenta activa + Origin de confianza en escrituras);
+// expone el id del operador para la auditoría. Antes solo exigía sesión, sin verificar que la
+// cuenta siguiera activa ni el Origin en las escrituras.
+mantenedorRoutes.use('/admin/mantenedores', exigirAdmin);
+mantenedorRoutes.use('/admin/mantenedores/*', exigirAdmin);
 
 // Marca de auditoría común a toda operación manual.
 function audit(c: Context<Entorno>) {
