@@ -52,7 +52,11 @@ function detalleEventos(cursos: number, catas: number): string {
 }
 
 export function AdminDashboardPage({ email, onLogout }: { email?: string | null; onLogout?: () => void } = {}) {
-  const [active, setActive] = useState('panel');
+  // La sección activa se guarda en el hash de la URL para que se mantenga al recargar.
+  const [active, setActive] = useState(() => {
+    const desdeHash = window.location.hash.replace(/^#/, '');
+    return NAV.some(item => item.key === desdeHash) ? desdeHash : 'panel';
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inscritosVersion, setInscritosVersion] = useState(0);
   const [openInscritoId, setOpenInscritoId] = useState<number | null>(null);
@@ -67,6 +71,12 @@ export function AdminDashboardPage({ email, onLogout }: { email?: string | null;
   const [campanitaAbierta, setCampanitaAbierta] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const campanitaRef = useRef<HTMLDivElement>(null);
+
+  // Mantiene la sección en el hash de la URL para conservarla al recargar (sin ensuciar el historial).
+  useEffect(() => {
+    const hash = `#${active}`;
+    if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+  }, [active]);
 
   // Cierra el panel de notificaciones al hacer clic fuera de la campanita.
   useEffect(() => {
