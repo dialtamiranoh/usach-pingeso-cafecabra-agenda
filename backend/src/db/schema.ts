@@ -393,6 +393,8 @@ export const notificacionesPago = sqliteTable("notificaciones_pago", {
   reservaId: integer("reserva_id").references(() => reservas.id),
   emailId: text("email_id"),
   monto: real("monto"),
+  // Nombre del pagador tal como lo informa el correo del banco (para calzar con el inscrito).
+  nombreOrigen: text("nombre_origen"),
   bancoOrigen: text("banco_origen"),
   cuentaOrigen: text("cuenta_origen"),
   asunto: text("asunto"),

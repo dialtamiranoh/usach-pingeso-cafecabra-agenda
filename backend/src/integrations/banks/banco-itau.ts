@@ -27,9 +27,11 @@ export const bancoItau: BancoParser = {
     const monto = montoAEntero(limpio.match(/Monto:?\s*\$?\s*([\d.]+)/i)?.[1] ?? null);
     // En este correo "Numero Cuenta" es la cuenta de destino (la de Café Cabra).
     const cuentaDestino = limpio.match(/N[uú]mero\s*(?:de\s*)?Cuenta:?\s*([\d.\-]+)/i)?.[1] ?? null;
+    const nombreOrigen = (limpio.match(/Estimad[oa]\(?a?\)?:?\s+(.+?)\s+(?:Te\s+informamos|Hemos)/i)?.[1] ?? null)?.trim() || null;
     return {
       banco: BANCO,
       monto,
+      nombreOrigen,
       cuentaOrigenUlt4: null,
       cuentaDestinoUlt4: ultimos4(cuentaDestino),
       transaccion: null,
@@ -56,6 +58,7 @@ export function parsearOCRBancoItau(json: Record<string, unknown>): ComprobanteP
   return {
     banco: BANCO,
     monto: montoAEntero(json.monto != null ? String(json.monto) : null),
+    nombreOrigen: typeof json.nombre_origen === 'string' ? json.nombre_origen.trim() || null : null,
     cuentaOrigenUlt4: typeof json.cuenta_origen_ult4 === 'string' ? ultimos4(json.cuenta_origen_ult4) : null,
     cuentaDestinoUlt4: typeof json.cuenta_destino_ult4 === 'string' ? ultimos4(json.cuenta_destino_ult4) : null,
     transaccion: json.transaccion != null ? String(json.transaccion) : null,
