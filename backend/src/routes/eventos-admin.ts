@@ -5,6 +5,7 @@ import type { AppBindings } from '../config/bindings';
 import { createDb } from '../db';
 import { createAuth } from '../auth';
 import { publicarEvento } from '../realtime/publish';
+import { ahoraChileISO } from '../utils/hora-chile';
 import {
   eventos,
   tipoEvento,
@@ -346,6 +347,9 @@ eventoAdminRoutes.get('/admin/eventos', async c => {
       (SELECT COUNT(*) FROM ediciones d WHERE d.evento_id=e.id) AS cantidad_ediciones,
       (SELECT MIN(f.fecha) FROM fechas f WHERE f.evento_id=e.id) AS primera_fecha,
       (SELECT MAX(f.fecha) FROM fechas f WHERE f.evento_id=e.id) AS ultima_fecha,
+      -- Inicio y fin reales como fecha+hora (hora local de Chile), para calcular la fase considerando la hora.
+      (SELECT MIN(f.fecha || 'T' || COALESCE(substr(f.horario,1,5),'00:00')) FROM fechas f WHERE f.evento_id=e.id) AS inicio_en,
+      (SELECT MAX(f.fecha || 'T' || COALESCE(substr(f.horario, instr(f.horario,'-')+1),'23:59')) FROM fechas f WHERE f.evento_id=e.id) AS fin_en,
       (SELECT COUNT(*) FROM reservas r WHERE r.evento_id=e.id
         AND (r.estado='CONFIRMADO' OR (r.estado='RESERVADO' AND (r.expira_en IS NULL OR r.expira_en>unixepoch())))) AS inscritos_activos
     FROM eventos e
@@ -355,7 +359,7 @@ eventoAdminRoutes.get('/admin/eventos', async c => {
   `).all<{
     id: number; nombre: string; estado: string; precio: number; cupo_maximo: number | null; controla_cupo: number;
     tipo: string; requiere_pago: number; ubicacion: string; cantidad_ediciones: number;
-    primera_fecha: string | null; ultima_fecha: string | null; inscritos_activos: number;
+    primera_fecha: string | null; ultima_fecha: string | null; inicio_en: string | null; fin_en: string | null; inscritos_activos: number;
   }>();
 
   return c.json(filas.results.map(f => ({
@@ -371,6 +375,8 @@ eventoAdminRoutes.get('/admin/eventos', async c => {
     cantidadEdiciones: f.cantidad_ediciones,
     primeraFecha: f.primera_fecha,
     ultimaFecha: f.ultima_fecha,
+    inicioEn: f.inicio_en,
+    finEn: f.fin_en,
     inscritosActivos: f.inscritos_activos,
   })));
 });
@@ -456,8 +462,8 @@ eventoAdminRoutes.patch('/admin/eventos/:id', async c => {
   // todavía no lo haya cerrado (ventana entre el término y la próxima corrida). Mismo corte
   // horario que el cierre automático.
   const finalizado = await c.env.cafe_cabra_agenda_db
-    .prepare(`SELECT MAX(fecha) < date('now','-4 hours') AS fin FROM fechas WHERE evento_id=?`)
-    .bind(id).first<{ fin: number | null }>();
+    .prepare(`SELECT MAX(fecha || 'T' || COALESCE(substr(horario, instr(horario,'-')+1),'23:59')) < ?2 AS fin FROM fechas WHERE evento_id=?1`)
+    .bind(id, ahoraChileISO()).first<{ fin: number | null }>();
   if (finalizado?.fin) return c.json({ error: 'Un evento finalizado no se puede editar.' }, 409);
 
   const cuerpo = await c.req.json().catch(() => null);
