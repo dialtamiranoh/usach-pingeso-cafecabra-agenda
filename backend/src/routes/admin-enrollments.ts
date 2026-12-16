@@ -49,6 +49,10 @@ adminEnrollmentRoutes.get('/admin/inscritos/comprobante/:pagoId', async c => {
   objeto.writeHttpMetadata(headers);
   headers.set('Cache-Control', 'private, max-age=60');
   headers.set('Content-Disposition', 'inline');
+  // El comprobante puede ser HTML de un correo externo no confiable: se bloquea todo script y
+  // contenido activo con una CSP estricta (se permiten imágenes y estilos inline para el formato).
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Content-Security-Policy', "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src https: data:; base-uri 'none'; form-action 'none'");
   return new Response(objeto.body, { headers });
 });
 
