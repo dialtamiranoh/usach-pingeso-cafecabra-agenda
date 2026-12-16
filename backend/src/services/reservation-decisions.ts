@@ -98,6 +98,12 @@ export async function revertirConciliacion(db: D1Database, reservaId: number, ac
   const reserva = await db.prepare('SELECT estado FROM reservas WHERE id=?').bind(reservaId).first<{ estado: string }>();
   if (!reserva) throw new DecisionError('La inscripción no existe.', 404);
   if (reserva.estado !== 'CONFIRMADO') throw new DecisionError('Solo se puede deshacer una inscripción confirmada.');
+  // No se puede deshacer si el curso ya finalizó y el inscrito cumplió todo (asistió y, si hay
+  // prueba, aprobó): a esa altura el certificado ya está ganado y revertir el pago no corresponde.
+  const celda = (await celdasCertificado(db, [reservaId])).get(reservaId);
+  if (celda?.finished && celda.attended === true && (!celda.hasTest || celda.approved === true)) {
+    throw new DecisionError('No se puede deshacer la conciliación: el curso ya finalizó y el inscrito asistió y aprobó.');
+  }
   const upd = await db.prepare(`UPDATE reservas
     SET estado='RESERVADO', origen_confirmacion=NULL, confirmado_en=NULL,
       expira_en=unixepoch() + COALESCE((SELECT CAST(valor AS INTEGER) FROM configuracion WHERE clave='pago:plazo_horas'), 12) * 3600,
