@@ -5,9 +5,12 @@ import { faseTemporal, type FaseTemporal } from '../admin/eventos';
 // Fase temporal para el catálogo público, reutilizando la misma lógica del panel. Deriva las
 // fechas de las ediciones del evento (no se guarda en base).
 export function faseTemporalCatalogo(event: Pick<CatalogEvent, 'status' | 'editions'>): FaseTemporal | null {
-  const fechas = (event.editions ?? []).flatMap(ed => ed.dates.map(d => d.date)).filter(Boolean).sort();
-  if (!fechas.length) return null;
-  return faseTemporal({ estado: event.status, primeraFecha: fechas[0], ultimaFecha: fechas[fechas.length - 1] });
+  const dates = (event.editions ?? []).flatMap(ed => ed.dates).filter(d => d.date);
+  if (!dates.length) return null;
+  // schedule es 'HH:MM-HH:MM'; se arma inicio/fin con hora (AAAA-MM-DDTHH:MM) para comparar con la hora actual.
+  const inicios = dates.map(d => `${d.date}T${(d.schedule?.split('-')[0] ?? '00:00').trim()}`).sort();
+  const fines = dates.map(d => `${d.date}T${(d.schedule?.split('-')[1] ?? '23:59').trim()}`).sort();
+  return faseTemporal({ estado: event.status, inicioEn: inicios[0], finEn: fines[fines.length - 1] });
 }
 
 export interface CatalogItem extends Omit<CatalogEvent, 'image'> {

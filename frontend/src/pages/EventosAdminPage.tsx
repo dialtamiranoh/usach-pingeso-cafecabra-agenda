@@ -555,7 +555,7 @@ export function EventosAdminPage({ onChanged }: { onChanged?: () => void } = {})
                     <td className="px-3 py-2 align-top whitespace-nowrap">
                       <div className="flex gap-3">
                         {(evento.estado === 'BORRADOR' || evento.estado === 'ABIERTO') && faseTemporal(evento) !== 'FINALIZADO' && <ActionButton variant="editar" size="sm" onClick={() => abrirEdicion(evento.id)} />}
-                        {evento.estado === 'ABIERTO' && <ActionButton variant="desactivar" size="sm" label="Cerrar" onClick={() => setCierrePendiente(evento.id)} />}
+                        {evento.estado === 'ABIERTO' && faseTemporal(evento) !== 'FINALIZADO' && <ActionButton variant="desactivar" size="sm" label="Cerrar" onClick={() => setCierrePendiente(evento.id)} />}
                       </div>
                     </td>
                   </tr>
