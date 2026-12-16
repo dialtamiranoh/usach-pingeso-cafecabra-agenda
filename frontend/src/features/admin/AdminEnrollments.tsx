@@ -89,7 +89,7 @@ function EnrollmentsList({ refreshKey, onChanged, openId, onOpened }: { refreshK
         <table className="min-w-full divide-y divide-[#e5e5e5] text-sm">
           <thead className="text-left">
             <tr className="*:whitespace-nowrap *:px-3 *:py-2 *:font-medium *:text-[#111111]">
-              <th scope="col">Participante</th><th scope="col">Actividad</th><th scope="col">Estado</th><th scope="col">Monto esperado</th><th scope="col">Inscripción</th><th scope="col">Asistió</th><th scope="col">Aprobó</th><th scope="col">Certificado</th><th scope="col">Acción</th>
+              <th scope="col">Participante</th><th scope="col">Actividad</th><th scope="col">Estado</th><th scope="col">Monto esperado</th><th scope="col">Inscripción</th><th scope="col">Asiste</th><th scope="col">Aprueba</th><th scope="col">Certificado</th><th scope="col">Acción</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e5e5e5]">

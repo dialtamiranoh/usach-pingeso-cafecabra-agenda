@@ -16,9 +16,9 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 // se muestra apagado; la distinción "sin marcar" se mantiene en el detalle de la inscripción.
 function Toggle({ checked, etiqueta, disabled, onChange }: { checked: boolean; etiqueta: string; disabled: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className={`group relative inline-block h-7 w-12 rounded-full bg-[#d4d4d4] transition-colors has-checked:bg-[#1a7f37] [-webkit-tap-highlight-color:transparent] ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+    <label className={`group relative inline-block h-7 w-12 rounded-full bg-[#d4d4d4] transition-colors has-checked:bg-[oklch(72.3%_.219_149.579)] [-webkit-tap-highlight-color:transparent] ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
       <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} aria-label={etiqueta} onChange={e => onChange(e.target.checked)} />
-      <span className="absolute inset-y-0 start-0 m-1 grid size-5 place-content-center rounded-full bg-white text-[0.7rem] text-[#9a9a9a] transition-[inset-inline-start] peer-checked:start-5 peer-checked:text-[#1a7f37] peer-checked:*:first:hidden *:last:hidden peer-checked:*:last:block">
+      <span className="absolute inset-y-0 start-0 m-1 grid size-5 place-content-center rounded-full bg-white text-[0.7rem] text-[#9a9a9a] transition-[inset-inline-start] peer-checked:start-5 peer-checked:text-[oklch(72.3%_.219_149.579)] peer-checked:*:first:hidden *:last:hidden peer-checked:*:last:block">
         <FaXmark aria-hidden="true" />
         <FaCheck aria-hidden="true" />
       </span>
