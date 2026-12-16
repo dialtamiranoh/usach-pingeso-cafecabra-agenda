@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { receivePaymentEmail } from './integrations/email/payments';
 import { createAuth } from './auth';
+import { dentroDeLimite } from './utils/rate-limit';
 import { checkHealth } from './routes/health';
 import type { AppBindings } from './config/bindings';
 import { catalogRoutes } from './routes/catalog';
@@ -20,6 +21,21 @@ import { certificadoPublicoRoutes } from './routes/certificados-publico';
 import { emitirCertificados } from './jobs/emitir-certificados';
 import { cerrarEventosFinalizados } from './jobs/cerrar-eventos';
 
+
+// Acepta un redirectTo solo si su origen está entre los de confianza (BETTER_AUTH_URL y
+// BETTER_AUTH_TRUSTED_ORIGINS). Devuelve '' ante cualquier URL ajena o malformada, de modo que
+// el flujo de recuperación caiga en el destino por defecto en vez de a un sitio de phishing.
+function origenConfiable(env: AppBindings, redirectTo: string): string {
+  if (!redirectTo) return '';
+  const permitidos = [env.BETTER_AUTH_URL, ...env.BETTER_AUTH_TRUSTED_ORIGINS.split(',')]
+    .map(valor => valor.trim()).filter(Boolean);
+  try {
+    const destino = new URL(redirectTo, permitidos[0]);
+    return permitidos.some(permitido => {
+      try { return new URL(permitido).origin === destino.origin; } catch { return false; }
+    }) ? destino.toString() : '';
+  } catch { return ''; }
+}
 
 const app = new Hono<{ Bindings: AppBindings }>();
 app.route('/api', catalogRoutes);
@@ -49,10 +65,16 @@ app.on(['GET', 'POST'], '/api/auth/*', async c => {
 // el reset de Better Auth. Responde siempre ok para no revelar si un correo existe.
 app.post('/api/admin/recuperar', async c => {
   if (!c.env.BETTER_AUTH_SECRET) return c.json({ error: 'Autenticación no configurada' }, 503);
+  // Límite por IP: la respuesta es siempre ok (no revela si el correo existe), así que ante abuso
+  // simplemente dejamos de disparar correos de recuperación sin delatar nada.
+  const ip = c.req.header('cf-connecting-ip') ?? 'local';
+  if (!(await dentroDeLimite(c.env.cafe_cabra_agenda_db, `recuperar:${ip}`, 5, 60_000))) return c.json({ ok: true });
   let body: { email?: unknown; redirectTo?: unknown };
   try { body = await c.req.json(); } catch { return c.json({ ok: true }); }
   const correo = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const redirectTo = typeof body.redirectTo === 'string' ? body.redirectTo : '';
+  // El redirectTo viene del cliente y termina en el enlace del correo de recuperación: solo se
+  // acepta si apunta a un origen de confianza, para que no se pueda usar para phishing (open redirect).
+  const redirectTo = origenConfiable(c.env, typeof body.redirectTo === 'string' ? body.redirectTo : '');
   if (correo) {
     const db = c.env.cafe_cabra_agenda_db;
     let loginEmail: string | null = null;
@@ -96,7 +118,9 @@ app.get('/api/realtime', async c => {
 });
 
 app.notFound(c => c.json({error:'Ruta no encontrada'},404));
-app.onError((error,c) => { console.error('Error de API', error); return c.json({ error: error instanceof Error ? error.message : 'Error interno' }, 500); });
+// Registra el detalle del error del lado del servidor, pero nunca lo devuelve al cliente: el mensaje
+// interno (errores de SQL, lógica, rutas) podría filtrar información útil para un atacante.
+app.onError((error, c) => { console.error('Error de API', error); return c.json({ error: 'Error interno. Intenta nuevamente.' }, 500); });
 
 // Cron Trigger (RF-11): expira reservas impagas vencidas y libera el cupo.
 export default {

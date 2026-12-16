@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { AppBindings } from '../config/bindings';
 import { createDb } from '../db';
-import { createAuth } from '../auth';
+import { exigirAdmin } from './admin';
 import { publicarEvento } from '../realtime/publish';
 import { ahoraChileISO } from '../utils/hora-chile';
 import {
@@ -42,26 +42,11 @@ eventoAdminRoutes.onError((error, c) => {
 
 /* ───────── Guard de sesión ───────── */
 
+// Guard de administrador compartido (sesión + cuenta activa + Origin de confianza en escrituras).
 // Se registra sobre la ruta base y sobre sus subrutas, con el fin de cubrir tanto el
 // listado (/admin/eventos) como las operaciones sobre un evento (/admin/eventos/:id).
-async function exigirSesion(c: Context<Entorno>, next: () => Promise<void>) {
-  let sesion;
-  try {
-    sesion = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-  } catch {
-    sesion = null;
-  }
-  if (!sesion) return c.json({ error: 'No autorizado' }, 401);
-  if (!['GET', 'HEAD'].includes(c.req.method)) {
-    const origin = c.req.header('origin');
-    if (origin && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(value => value.trim()).includes(origin))
-      return c.json({ error: 'Origen no autorizado.' }, 403);
-  }
-  c.set('userId', sesion.user.id);
-  await next();
-}
-eventoAdminRoutes.use('/admin/eventos', exigirSesion);
-eventoAdminRoutes.use('/admin/eventos/*', exigirSesion);
+eventoAdminRoutes.use('/admin/eventos', exigirAdmin);
+eventoAdminRoutes.use('/admin/eventos/*', exigirAdmin);
 
 // Marca de auditoría común a toda operación manual (RF-34).
 function auditoria(c: Context<Entorno>) {

@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import { eq, sql } from 'drizzle-orm';
 import type { AppBindings } from '../config/bindings';
 import { createDb } from '../db';
@@ -25,6 +25,23 @@ export async function usuarioActivo(database: D1Database, userId: string): Promi
   const [fila] = await db.select({ activo: user.activo }).from(user).where(eq(user.id, userId)).limit(1);
   return fila?.activo === true;
 }
+
+// Guard de administrador compartido (RF-06): exige sesión válida, que la cuenta siga activa
+// y, en toda escritura, que el Origin esté entre los de confianza (defensa CSRF). Expone el id
+// del operador en c.get('userId') para la auditoría (RF-34). Centralizar el guard evita que cada
+// router vuelva a divergir en qué chequea; úsalo en todos los routers de administración.
+export const exigirAdmin: MiddlewareHandler<{ Bindings: AppBindings; Variables: { userId: string } }> = async (c, next) => {
+  const sesion = await getAdminSession(c.env, c.req.raw.headers);
+  if (!sesion) return c.json({ error: 'No autorizado' }, 401);
+  if (!(await usuarioActivo(c.env.cafe_cabra_agenda_db, sesion.user.id))) return c.json({ error: 'Cuenta inactiva.' }, 401);
+  if (!['GET', 'HEAD'].includes(c.req.method)) {
+    const origin = c.req.header('origin');
+    if (origin && !c.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',').map(valor => valor.trim()).includes(origin))
+      return c.json({ error: 'Origen no autorizado.' }, 403);
+  }
+  c.set('userId', sesion.user.id);
+  await next();
+};
 
 // Estado de sesión para el frontend. Responde 200 siempre, para que el guard no trate
 // la falta de sesión como un error de red.
