@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { FaCheck, FaXmark } from 'react-icons/fa6';
+import { FaCheck, FaXmark, FaMagnifyingGlass, FaDownload, FaArrowUpRightFromSquare } from 'react-icons/fa6';
 import type { AdminEnrollment } from '@cafecabra/shared';
+import { Modal } from '../../components/Modal';
+import { btnUtil, btnPrimario } from '../../components/buttonStyles';
 
 const BTN = 'inline-flex items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+const pdfUrl = (id: number, descargar = false) => `/api/admin/certificados/${id}/pdf${descargar ? '?descargar=1' : ''}`;
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
@@ -31,8 +34,10 @@ export function CertificateCells({ item, onChanged }: { item: AdminEnrollment; o
   const cell = item.certificateCell;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [verCert, setVerCert] = useState<{ id: number; numero: string } | null>(null);
   const vacio = <span className="text-xs text-[#9a9a9a]">—</span>;
   if (!cell || !cell.eligible) return <><td>{vacio}</td><td>{vacio}</td><td>{vacio}</td></>;
+  const cert = cell.certificate;
 
   async function run(action: () => Promise<unknown>) {
     if (pending) return;
@@ -55,8 +60,8 @@ export function CertificateCells({ item, onChanged }: { item: AdminEnrollment; o
       ? <Toggle checked={cell.approved === true} etiqueta={`Prueba de ${item.attendee}`} disabled={Boolean(cell.certificate) || pending} onChange={grade} />
       : vacio}</td>
     <td>
-      {cell.certificate
-        ? <span className="font-mono text-xs text-[#111111]">{cell.certificate.numero}</span>
+      {cert
+        ? <button type="button" className={`${btnUtil} text-xs`} onClick={() => setVerCert(cert)} aria-label={`Ver certificado de ${item.attendee}`}><FaMagnifyingGlass aria-hidden="true" /> Ver certificado</button>
         : !cell.started ? vacio
         : cell.attended !== true ? <span className="text-xs text-[#6b6b6b]">Falta asistencia</span>
         : !aprobado ? <span className="text-xs text-[#6b6b6b]">Falta aprobación</span>
@@ -64,6 +69,15 @@ export function CertificateCells({ item, onChanged }: { item: AdminEnrollment; o
           ? <button type="button" disabled={pending} onClick={issue} className={`${BTN} border-[#111111] bg-[#111111] !text-white hover:bg-black`}>{pending ? 'Generando...' : 'Generar'}</button>
           : <span className="text-xs text-[#6b6b6b]">Al terminar el curso</span>}
       {error && <p role="alert" className="mt-1 max-w-[200px] text-xs text-[#b3261e]">{error}</p>}
+      {verCert && (
+        <Modal titleId="ver-certificado-title" title="Certificado" subtitle={<span className="font-mono">{verCert.numero}</span>} onClose={() => setVerCert(null)} closeLabel="Cerrar certificado" maxWidth="max-w-3xl"
+          footer={<>
+            <a href={pdfUrl(verCert.id, true)} download={`certificado-${verCert.numero}.pdf`} className={btnPrimario}><FaDownload aria-hidden="true" /> Descargar PDF</a>
+            <a href={pdfUrl(verCert.id)} target="_blank" rel="noopener noreferrer" className={btnUtil}><FaArrowUpRightFromSquare aria-hidden="true" /> Abrir en otra pestaña</a>
+          </>}>
+          <iframe title={`Vista previa del certificado ${verCert.numero}`} src={pdfUrl(verCert.id)} className="h-[50dvh] min-h-72 w-full rounded-lg border border-[#e5e5e5] bg-[#f5f5f4]" />
+        </Modal>
+      )}
     </td>
   </>;
 }
