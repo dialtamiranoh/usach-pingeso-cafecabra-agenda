@@ -113,6 +113,7 @@ export async function receivePaymentEmail(request: Request, env: AppBindings) {
         asunto: asuntoRecibido,
         attachments: allAttachments,
         texto: contenido,
+        html: typeof parsed.html === 'string' ? parsed.html : null,
       });
     } catch (e) {
       console.error('No se pudo registrar la notificación de pago', e);
@@ -129,10 +130,10 @@ export async function receivePaymentEmail(request: Request, env: AppBindings) {
 // por remitente y parsea el texto; si no hay monto y viene un pantallazo, usa OCR. Guarda el
 // comprobante en R2_PAGOS. Idempotente por Message-ID.
 async function registrarNotificacionPago(env: AppBindings, datosCorreo: {
-  messageId: string | null; remitente: string; asunto: string; attachments: Attachment[]; texto: string;
+  messageId: string | null; remitente: string; asunto: string; attachments: Attachment[]; texto: string; html: string | null;
 }) {
   const d1 = env.cafe_cabra_agenda_db;
-  const { messageId, remitente, asunto: asuntoCorreo, attachments, texto } = datosCorreo;
+  const { messageId, remitente, asunto: asuntoCorreo, attachments, texto, html } = datosCorreo;
 
   if (messageId) {
     const existe = await d1.prepare('SELECT 1 FROM notificaciones_pago WHERE email_id=?').bind(messageId).first();
@@ -154,6 +155,11 @@ async function registrarNotificacionPago(env: AppBindings, datosCorreo: {
     if (imagen) {
       comprobanteKey = `comprobantes/${crypto.randomUUID()}-${(imagen.filename ?? 'comprobante').replace(/[^\w.\-]/g, '_')}`;
       await env.R2_PAGOS.put(comprobanteKey, imagen.content, { httpMetadata: { contentType: imagen.contentType ?? 'application/octet-stream' } });
+    } else if (html && html.trim()) {
+      // Guarda el HTML original del correo para mostrarlo con formato. Al servirlo se aplica una
+      // CSP estricta (sin scripts) porque proviene de un correo externo no confiable.
+      comprobanteKey = `comprobantes/${crypto.randomUUID()}.html`;
+      await env.R2_PAGOS.put(comprobanteKey, html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } });
     } else if (texto.trim()) {
       comprobanteKey = `comprobantes/${crypto.randomUUID()}.txt`;
       await env.R2_PAGOS.put(comprobanteKey, texto, { httpMetadata: { contentType: 'text/plain; charset=utf-8' } });
