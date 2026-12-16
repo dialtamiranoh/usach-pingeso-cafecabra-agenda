@@ -1,0 +1,1 @@
+ALTER TABLE `notificaciones_pago` ADD `nombre_origen` text;

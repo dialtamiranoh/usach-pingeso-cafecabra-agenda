@@ -4,6 +4,7 @@
 export interface ComprobanteParseado {
   banco: string | null;
   monto: number | null;
+  nombreOrigen: string | null;
   cuentaOrigenUlt4: string | null;
   cuentaDestinoUlt4: string | null;
   transaccion: string | null;
@@ -20,7 +21,7 @@ export interface BancoParser {
 }
 
 export const comprobanteVacio: ComprobanteParseado = {
-  banco: null, monto: null, cuentaOrigenUlt4: null, cuentaDestinoUlt4: null, transaccion: null,
+  banco: null, monto: null, nombreOrigen: null, cuentaOrigenUlt4: null, cuentaDestinoUlt4: null, transaccion: null,
 };
 
 // Extrae los últimos 4 dígitos numéricos de un número de cuenta, ignorando guiones y puntos.

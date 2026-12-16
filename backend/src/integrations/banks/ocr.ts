@@ -52,6 +52,7 @@ function parsearOCRGenerico(json: Record<string, unknown>): ComprobanteParseado 
   return {
     banco,
     monto: montoAEntero(json.monto != null ? String(json.monto) : null),
+    nombreOrigen: typeof json.nombre_origen === 'string' ? json.nombre_origen.trim() || null : null,
     cuentaOrigenUlt4: typeof json.cuenta_origen_ult4 === 'string' ? ultimos4(json.cuenta_origen_ult4) : null,
     cuentaDestinoUlt4: typeof json.cuenta_destino_ult4 === 'string' ? ultimos4(json.cuenta_destino_ult4) : null,
     transaccion: json.transaccion != null ? String(json.transaccion) : null,

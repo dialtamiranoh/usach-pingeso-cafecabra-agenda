@@ -169,8 +169,8 @@ async function registrarNotificacionPago(env: AppBindings, datosCorreo: {
   }
 
   await d1.prepare(`INSERT INTO notificaciones_pago
-    (email_id, monto, banco_origen, cuenta_origen, cuenta_destino, transaccion, asunto, remitente, comprobante_key, estado)
-    VALUES (?,?,?,?,?,?,?,?,?, 'PENDIENTE')`)
-    .bind(messageId, datos.monto, datos.banco, datos.cuentaOrigenUlt4, datos.cuentaDestinoUlt4, datos.transaccion, asuntoCorreo, remitente, comprobanteKey)
+    (email_id, monto, nombre_origen, banco_origen, cuenta_origen, cuenta_destino, transaccion, asunto, remitente, comprobante_key, estado)
+    VALUES (?,?,?,?,?,?,?,?,?,?, 'PENDIENTE')`)
+    .bind(messageId, datos.monto, datos.nombreOrigen, datos.banco, datos.cuentaOrigenUlt4, datos.cuentaDestinoUlt4, datos.transaccion, asuntoCorreo, remitente, comprobanteKey)
     .run();
 }
