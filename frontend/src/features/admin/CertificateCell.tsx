@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FaCheck, FaXmark } from 'react-icons/fa6';
 import type { AdminEnrollment } from '@cafecabra/shared';
 
 const BTN = 'inline-flex items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
@@ -10,17 +11,19 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return data;
 }
 
-const SEG = 'px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
-const NEUTRO = 'text-[#111111] hover:bg-[#f5f5f4]';
-
-// Control de dos opciones juntas (Sí | No) para marcar asistencia o aprobación.
-function Interruptor({ valor, si, no, etiqueta, disabled, onChange }: { valor: boolean | null; si: string; no: string; etiqueta: string; disabled: boolean; onChange: (value: boolean) => void }) {
-  return <div className="inline-flex overflow-hidden rounded-md border border-[#d4d4d4]" role="group" aria-label={etiqueta}>
-    <button type="button" aria-pressed={valor === true} disabled={disabled} onClick={() => onChange(true)}
-      className={`${SEG} ${valor === true ? 'bg-[#e7f4ea] text-[#1a7f37]' : NEUTRO}`}>{si}</button>
-    <button type="button" aria-pressed={valor === false} disabled={disabled} onClick={() => onChange(false)}
-      className={`${SEG} border-l border-[#d4d4d4] ${valor === false ? 'bg-[#fbeae9] text-[#b3261e]' : NEUTRO}`}>{no}</button>
-  </div>;
+// Toggle de HyperUI (hyperui.dev/components/application/toggles): un interruptor on/off.
+// Encendido (verde, check) = sí (asistió/aprobó); apagado (gris, cruz) = no. Un valor sin marcar
+// se muestra apagado; la distinción "sin marcar" se mantiene en el detalle de la inscripción.
+function Toggle({ checked, etiqueta, disabled, onChange }: { checked: boolean; etiqueta: string; disabled: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <label className={`group relative inline-block h-7 w-12 rounded-full bg-[#d4d4d4] transition-colors has-checked:bg-[#1a7f37] [-webkit-tap-highlight-color:transparent] ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+      <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} aria-label={etiqueta} onChange={e => onChange(e.target.checked)} />
+      <span className="absolute inset-y-0 start-0 m-1 grid size-5 place-content-center rounded-full bg-white text-[0.7rem] text-[#9a9a9a] transition-[inset-inline-start] peer-checked:start-5 peer-checked:text-[#1a7f37] peer-checked:*:first:hidden *:last:hidden peer-checked:*:last:block">
+        <FaXmark aria-hidden="true" />
+        <FaCheck aria-hidden="true" />
+      </span>
+    </label>
+  );
 }
 
 // Tres celdas de la tabla de inscritos (Asistencia, Prueba y Certificado) que comparten estado.
@@ -46,10 +49,10 @@ export function CertificateCells({ item, onChanged }: { item: AdminEnrollment; o
 
   return <>
     <td>{cell.started
-      ? <Interruptor valor={cell.attended} si="Asistió" no="No" etiqueta={`Asistencia de ${item.attendee}`} disabled={bloqueado} onChange={mark} />
+      ? <Toggle checked={cell.attended === true} etiqueta={`Asistencia de ${item.attendee}`} disabled={bloqueado} onChange={mark} />
       : <span className="text-xs text-[#6b6b6b]">Aún no comienza</span>}</td>
     <td>{!cell.hasTest ? vacio : cell.started
-      ? <Interruptor valor={cell.approved} si="Aprobó" no="No" etiqueta={`Prueba de ${item.attendee}`} disabled={Boolean(cell.certificate) || pending} onChange={grade} />
+      ? <Toggle checked={cell.approved === true} etiqueta={`Prueba de ${item.attendee}`} disabled={Boolean(cell.certificate) || pending} onChange={grade} />
       : vacio}</td>
     <td>
       {cell.certificate
