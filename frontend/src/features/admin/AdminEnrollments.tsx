@@ -333,9 +333,17 @@ function EnrollmentDetail({ id, onClose, onChanged }: { id: number; onClose: () 
           {detail.canCancel && <ActionButton variant="cancelar" label="Cancelar reserva" onClick={() => choose('CANCELAR')} />}
         </div>}
 
-        {!action && detail.status === 'CONFIRMADO' && !revirtiendo && <div>
-          <button type="button" className={btnUtil} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
-        </div>}
+        {(() => {
+          const cert = detail.certificateCell;
+          // Si el curso finalizó y el inscrito cumplió todo (asistió y, si hay prueba, aprobó),
+          // ya ganó el certificado: no se permite deshacer la conciliación.
+          const cumplioTodo = Boolean(cert?.finished && cert.attended === true && (!cert.hasTest || cert.approved === true));
+          if (detail.status !== 'CONFIRMADO' || action || revirtiendo) return null;
+          if (cumplioTodo) return <p className={NOTA}>No se puede deshacer la conciliación: el curso ya finalizó y el inscrito asistió y aprobó.</p>;
+          return <div>
+            <button type="button" className={btnUtil} disabled={pending} onClick={() => { setRevirtiendo(true); setError(''); setMessage(''); }}>Deshacer conciliación</button>
+          </div>;
+        })()}
 
         <ConfirmModal
           open={revirtiendo}
