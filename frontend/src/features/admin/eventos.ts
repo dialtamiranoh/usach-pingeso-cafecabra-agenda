@@ -18,6 +18,9 @@ export interface EventoResumen {
   cantidadEdiciones: number;
   primeraFecha: string | null;
   ultimaFecha: string | null;
+  // Inicio y fin reales con hora (AAAA-MM-DDTHH:MM, hora local de Chile), para calcular la fase.
+  inicioEn: string | null;
+  finEn: string | null;
   inscritosActivos: number;
 }
 
@@ -27,13 +30,16 @@ export interface EventoResumen {
 // aplica a eventos vigentes (ABIERTO o CERRADO); un BORRADOR o CANCELADO no tiene fase temporal.
 export type FaseTemporal = 'INICIADO' | 'FINALIZADO';
 
-export function faseTemporal(evento: Pick<EventoResumen, 'estado' | 'primeraFecha' | 'ultimaFecha'>): FaseTemporal | null {
+export function faseTemporal(evento: Pick<EventoResumen, 'estado' | 'inicioEn' | 'finEn'>): FaseTemporal | null {
   if (evento.estado !== 'ABIERTO' && evento.estado !== 'CERRADO') return null;
-  if (!evento.primeraFecha || !evento.ultimaFecha) return null;
-  const ahora = new Date();
-  const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
-  if (hoy > evento.ultimaFecha) return 'FINALIZADO';
-  if (hoy >= evento.primeraFecha) return 'INICIADO';
+  if (!evento.inicioEn || !evento.finEn) return null;
+  // Se compara fecha y hora (no solo la fecha): un evento no está "iniciado" hasta que empieza
+  // su primera jornada, ni "finalizado" hasta que termina la última. Ambos valores están en hora
+  // local de Chile y el "ahora" se toma del reloj local, en el mismo formato AAAA-MM-DDTHH:MM.
+  const n = new Date();
+  const ahora = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}T${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+  if (ahora > evento.finEn) return 'FINALIZADO';
+  if (ahora >= evento.inicioEn) return 'INICIADO';
   return null; // todavía no empieza
 }
 
